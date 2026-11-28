@@ -627,7 +627,9 @@
     var out = document.createElement('div'); out.id = 'revOut'; out.setAttribute('dir', 'auto'); out.setAttribute('aria-live', 'polite');
     actions.appendChild(copy); head.appendChild(label); head.appendChild(actions);
     panel.appendChild(head); panel.appendChild(out); block.appendChild(panel);
-    field.parentNode.insertBefore(block, field.nextSibling);
+    // Placé SOUS les touches (et non entre le champ et les touches) : en tapant, l'encadré apparaît sans faire descendre le clavier.
+    var anchor = el.alphaKeys && el.alphaKeys.parentNode === field.parentNode ? el.alphaKeys : field;
+    field.parentNode.insertBefore(block, anchor.nextSibling);
     rev.block = block; rev.out = out; rev.label = label; rev.copyLabel = copyLabel; rev.copy = copy;
     el.latInput.addEventListener('input', updateReverse);
     copy.addEventListener('mousedown', function (e) { e.preventDefault(); });

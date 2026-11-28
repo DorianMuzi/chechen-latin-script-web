@@ -79,7 +79,9 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     ck('rien n\'est affiché tant que le champ est vide', (await ev(s, "document.getElementById('revBlock').hidden")) === true);
     await lat(s, 'Noxçiyŋ mott');
     ck('le résultat cyrillique apparaît dès la saisie', (await rev(s)) === 'Нохчийн мотт' && (await ev(s, "document.getElementById('revBlock').hidden")) === false, await rev(s));
-    ck('le résultat est placé juste sous le champ latin, avant les touches', (await ev(s, "(()=>{const f=document.querySelector('.alpha-field').getBoundingClientRect();const b=document.getElementById('revBlock').getBoundingClientRect();const k=document.getElementById('alphaKeys').getBoundingClientRect();return b.top>=f.bottom-1&&b.bottom<=k.top+1})()")) === true);
+    ck('le résultat est placé SOUS les touches (le clavier ne bouge pas quand il apparaît)', (await ev(s, "(()=>{const b=document.getElementById('revBlock').getBoundingClientRect();const k=document.getElementById('alphaKeys').getBoundingClientRect();return b.top>=k.bottom-1})()")) === true);
+    { await lat(s, ''); const y0 = await ev(s, "Math.round(document.getElementById('alphaKeys').getBoundingClientRect().top+scrollY)"); await lat(s, 'Noxçiyŋ mott'); const y1 = await ev(s, "Math.round(document.getElementById('alphaKeys').getBoundingClientRect().top+scrollY)");
+      ck('les touches restent au même endroit quand le résultat apparaît', y0 === y1, y0 + ' → ' + y1); }
     await lat(s, 'Noxçiyŋ mottaş');
     ck('il suit la saisie', (await rev(s)).startsWith('Нохчийн мотт'), await rev(s));
     await click(s, '[data-idx="0"]');   // une touche de la palette ajoute une lettre : le résultat se met à jour
