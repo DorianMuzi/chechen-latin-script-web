@@ -21,6 +21,7 @@
       --accent-deep: #3F5715;
       --accent-tint: #EDF2DA;
       --accent-border: #CBD9A0;
+      --pill-soft: rgba(255,255,255,.75);   /* fond des boutons « Copier » en forme de pastille (champ latin, résultat cyrillique) */
       --chip-bg: var(--sulphur-yellow);   /* états « sélectionné / actif » */
       --soft-icon: #7F8F5A;
       --key-sp-bg: #F2F7DF;
@@ -39,6 +40,7 @@
     /* ---- Mode sombre (2.6) : second jeu de valeurs pour les mêmes rôles ----
        data-theme="dark" force le sombre, data-theme="light" force le clair, sans attribut : suit le réglage du système. */
     :root[data-theme="dark"] {
+      --pill-soft: rgba(255,255,255,.06);
       --banner-bg: #2A3322;
       --brand: #4FA82E; --link: #8FD16F; --brand-deep: #B5E39A;
       --accent: #B9D67C; --accent-strong: #CFE6A3; --accent-deep: #DCEBB8; --accent-tint: #2F3A24; --accent-border: #4D5E36;
@@ -54,6 +56,7 @@
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
+      --pill-soft: rgba(255,255,255,.06);
       --banner-bg: #2A3322;
       --brand: #4FA82E; --link: #8FD16F; --brand-deep: #B5E39A;
       --accent: #B9D67C; --accent-strong: #CFE6A3; --accent-deep: #DCEBB8; --accent-tint: #2F3A24; --accent-border: #4D5E36;
@@ -478,6 +481,14 @@
     .alpha-field-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
     .alpha-field-actions .btn-copy { padding: 2px 0; }
     .alpha-field-actions .btn-copy.done { color: var(--link); }
+    /* Les deux boutons « Copier » de la palette (champ latin et résultat cyrillique) : même pastille */
+    .alpha-field-actions #alphaCopy, .rev-head #revCopy {
+      padding: 4px 11px; border: 1px solid var(--accent-border); background: var(--pill-soft); color: var(--accent);
+      border-radius: 999px; font-weight: 700; transition: background .15s, color .15s, transform .08s;
+    }
+    .alpha-field-actions #alphaCopy:hover, .rev-head #revCopy:hover { background: var(--n-surface); color: var(--link); }
+    .alpha-field-actions #alphaCopy:active, .rev-head #revCopy:active { transform: scale(.96); }
+    .alpha-field-actions #alphaCopy.done, .rev-head #revCopy.done { color: var(--link); }
     /* Écrire en latin → cyrillique (2.8) : résultat sous le champ « Lettres latines » ; les mots douteux se changent au clic */
     .rev-block { margin-top: 10px; border: 1px solid var(--accent-border); background: var(--accent-tint); border-radius: 12px; padding: 8px 12px 10px; }
     .rev-block[hidden] { display: none; }
