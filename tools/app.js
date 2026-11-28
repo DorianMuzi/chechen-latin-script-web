@@ -413,9 +413,20 @@
     ta.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
+  // Écran tactile : la palette EST le clavier. Toucher MAJ, une lettre, ✕ ou Copier ne doit pas laisser (ni faire apparaître) le
+  // clavier du système, qui cacherait la palette. Le champ garde son texte et sa position du curseur ; un toucher dans le champ
+  // fait revenir le clavier du système comme d'habitude. Sur ordinateur (souris) rien ne change : le focus reste dans le champ.
+  function isTouchDevice() {
+    try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; }
+  }
+  function hideSoftKeyboard() {
+    if (isTouchDevice() && document.activeElement === el.latInput) el.latInput.blur();
+  }
+
   function onAlphaKeyClick(e) {
     var b = e.target.closest('.alpha-key');
     if (!b) return;
+    hideSoftKeyboard();
     insertAlphaChar(alphaChar(ALPHABET[Number(b.dataset.idx)]));
     if (state.shift) setAlphaShift(false); // majuscule à usage unique
   }
@@ -740,9 +751,15 @@
     [el.alphaShift, el.alphaCopy, el.alphaClear].forEach(function (b) {
       b.addEventListener('mousedown', function (e) { e.preventDefault(); });
     });
-    el.alphaShift.addEventListener('click', function () { setAlphaShift(!state.shift); });
-    el.alphaCopy.addEventListener('click', function () { copyText(el.latInput.value, el.alphaCopy); });
-    el.alphaClear.addEventListener('click', function () { el.latInput.value = ''; el.latInput.focus(); updateReverse(); });
+    // Bouton MAJ : une flèche dessinée (plus nette et plus grande que le caractère « ⇧ », qui est petit et fin selon la police)
+    el.alphaShift.innerHTML = '<svg class="shift-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.8 12.3h4.9v7.7h6.6v-7.7h4.9z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    el.alphaShift.addEventListener('click', function () { hideSoftKeyboard(); setAlphaShift(!state.shift); });
+    el.alphaCopy.addEventListener('click', function () { hideSoftKeyboard(); copyText(el.latInput.value, el.alphaCopy); });
+    el.alphaClear.addEventListener('click', function () {
+      el.latInput.value = '';
+      if (isTouchDevice()) hideSoftKeyboard(); else el.latInput.focus();   // téléphone : ne pas rouvrir le clavier du système
+      updateReverse();
+    });
 
     // palette : ouverte par défaut sur grand écran, repliée sur téléphone (le choix de la personne est mémorisé)
     var savedOpen = lsGet(LS.alpha);
