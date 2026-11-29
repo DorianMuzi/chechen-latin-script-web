@@ -212,7 +212,7 @@ body.web .alpha-shift .shift-ico { width: 22px; height: 22px; display: block; }
 body.web .alpha-shift[aria-pressed="true"] .shift-ico path { fill: currentColor; }
 body.web .alpha-keys { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin-top: 14px; }
 body.web .alpha-key {
-  height: 48px; border-radius: 13px; font-size: 19px; font-weight: 700;
+  height: 48px; border-radius: 13px; font-size: 19px; font-weight: 400;
   background: linear-gradient(180deg, var(--key-top), var(--key-bottom)); border: 1px solid var(--key-border);
   box-shadow: 0 3px 0 var(--key-edge), 0 6px 10px rgba(var(--shadow-rgb), .08); color: var(--text);
   transition: transform .06s, box-shadow .06s, background .12s, color .12s, border-color .12s;
@@ -303,7 +303,7 @@ body.web .banner .logo { width: 64px; height: 52px; margin: 0 6px 0 2px; }
 /* ---- Partage : menu sous le bouton « Partager » (résultat) et sous « Partager le projet » (pied de page) ---- */
 .share-wrap { position: relative; display: inline-block; }
 .share-menu { min-width: 200px; z-index: 40; text-align: start; }
-.share-menu.up { top: auto; bottom: calc(100% + 8px); }
+.share-menu.up { top: auto; bottom: calc(100% + 8px); transform-origin: bottom center; }
 .share-wrap-foot { line-height: 1.2; }
 .web-foot .nowrap { white-space: nowrap; }
 .share-menu .lang-item { white-space: nowrap; }

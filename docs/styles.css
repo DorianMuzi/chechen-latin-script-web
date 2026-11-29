@@ -428,6 +428,22 @@
     .lang-item .lang-name { flex: 1; }
     .lang-item .lang-code { font-size: 12px; letter-spacing: .08em; color: var(--n-text3); }
     .lang-item .lang-check { width: 16px; height: 16px; flex: none; color: var(--brand); opacity: 0; }
+    /* ---- Animations (2.9) : sobres, rapides, coupées par « réduire les animations » ---- */
+    @keyframes clsMenuIn { from { opacity: 0; scale: .95; translate: 0 -3px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+    @keyframes clsItemIn { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+    .lang-menu { transform-origin: top center; }
+    .lang-menu.is-opening { animation: clsMenuIn .15s cubic-bezier(.2,.8,.3,1); }
+    .lang-menu.is-opening .lang-item { animation: clsItemIn .15s cubic-bezier(.2,.8,.3,1) backwards; animation-delay: calc(var(--i, 0) * 18ms); }
+    .lang-menu.is-closing { opacity: 0; scale: .97; transition: opacity .1s ease-in, scale .1s ease-in; pointer-events: none; }
+    .cp-ico { display: inline-grid; place-items: center; line-height: 1; }
+    .cp-ico > span { grid-area: 1 / 1; transition: opacity .18s ease, filter .18s ease, scale .18s ease; }
+    .cp-ico .cp-b { opacity: 0; filter: blur(3px); scale: .6; }
+    .btn-copy.done .cp-ico .cp-a { opacity: 0; filter: blur(3px); scale: .6; }
+    .btn-copy.done .cp-ico .cp-b { opacity: 1; filter: blur(0); scale: 1; }
+    .btn-copy.done { color: var(--link); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
     .lang-item[aria-checked="true"] .lang-check { opacity: 1; }
 
     /* ---- Bannière étroite (panneau latéral) : le nom s'abrège selon la place réellement disponible ---- */
@@ -512,7 +528,7 @@
     .alpha-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; margin-top: 10px; direction: ltr; }
     .alpha-key {
       height: 38px; border: 1px solid var(--n-line); background: var(--n-surface); border-radius: 10px; cursor: pointer; padding: 0;
-      font: 600 17px 'Noto Sans', sans-serif; color: var(--n-text);
+      font: 400 17px 'Noto Sans', sans-serif; color: var(--n-text);
       transition: background .12s, border-color .12s, color .12s, transform .06s;
     }
     .alpha-key.sp { background: var(--key-sp-bg); border-color: var(--key-sp-border); color: var(--accent-deep); }
@@ -845,7 +861,7 @@ body.web .alpha-shift .shift-ico { width: 22px; height: 22px; display: block; }
 body.web .alpha-shift[aria-pressed="true"] .shift-ico path { fill: currentColor; }
 body.web .alpha-keys { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin-top: 14px; }
 body.web .alpha-key {
-  height: 48px; border-radius: 13px; font-size: 19px; font-weight: 700;
+  height: 48px; border-radius: 13px; font-size: 19px; font-weight: 400;
   background: linear-gradient(180deg, var(--key-top), var(--key-bottom)); border: 1px solid var(--key-border);
   box-shadow: 0 3px 0 var(--key-edge), 0 6px 10px rgba(var(--shadow-rgb), .08); color: var(--text);
   transition: transform .06s, box-shadow .06s, background .12s, color .12s, border-color .12s;
@@ -936,7 +952,7 @@ body.web .banner .logo { width: 64px; height: 52px; margin: 0 6px 0 2px; }
 /* ---- Partage : menu sous le bouton « Partager » (résultat) et sous « Partager le projet » (pied de page) ---- */
 .share-wrap { position: relative; display: inline-block; }
 .share-menu { min-width: 200px; z-index: 40; text-align: start; }
-.share-menu.up { top: auto; bottom: calc(100% + 8px); }
+.share-menu.up { top: auto; bottom: calc(100% + 8px); transform-origin: bottom center; }
 .share-wrap-foot { line-height: 1.2; }
 .web-foot .nowrap { white-space: nowrap; }
 .share-menu .lang-item { white-space: nowrap; }
