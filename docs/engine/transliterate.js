@@ -33,6 +33,16 @@ const defaultAlphabet = {
   'ю́': 'yú', 'я́': 'yá', 'ё': 'yo', 'а̄': 'ā', 'ӯ':'ū', 'ӣ':'ī'
 };
 
+// « ь » entre une consonne et « о » (mots d'origine étrangère : фьорд, каньон, кастильо) : s'écrit « i » (fiord, kanion,
+// kastilio). Ces entrées de 3 lettres passent après les entrées plus longues de replacements.txt ; « хь » (ẋ) n'est pas concerné
+// et « оь » (ö) a déjà été transformé par les combinaisons quand ces remplacements s'appliquent.
+[['б', 'b'], ['в', 'v'], ['д', 'd'], ['з', 'z'], ['л', 'l'], ['м', 'm'], ['н', 'n'], ['п', 'p'], ['р', 'r'], ['с', 's'], ['т', 't'],
+  ['ф', 'f'], ['ц', 'c'], ['ч', 'ç'], ['ш', 'ş'], ['ж', 'ƶ']].forEach(([c, l]) => {
+  defaultAlphabet[c + 'ьо'] = l + 'io';
+  defaultAlphabet[c.toUpperCase() + 'ьо'] = l.toUpperCase() + 'io';
+  defaultAlphabet[c.toUpperCase() + 'ЬО'] = l.toUpperCase() + '\uE000O';   // U+E000 = « I » provisoire (voir la dernière étape)
+});
+
 // Mots dont le « н » final dépend du contexte (voir phase 0.2b) : nom propre (majuscule + nom propre) → « n », sinon « ŋ ».
 const NAME_N_WORDS = ['сан', 'бан'];
 function isUppercaseLetter(char) {
@@ -1300,6 +1310,8 @@ function translate(text) {
   // pipeline, car la détection du contexte cyrillique des « I » latins s'appuie sur les lettres
   // cyrilliques restantes : la déplacer plus tôt change la sortie de mots comme « тIехь ».
   translation = translation.replace(/е/g, 'e').replace(/Е/g, 'E');
+  // « I » des mots en majuscules avec « ьо » (КАНЬОН → KANION) : posé en U+E000 pour ne pas être lu comme une palochka.
+  translation = translation.replace(/\uE000/g, 'I');
 
   console.log("=== FIN TRADUCTION ===");
   return translation;
