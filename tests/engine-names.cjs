@@ -28,6 +28,10 @@ const eq = (input, expected) => {
   eq('РАН', 'RAN'); eq('ООН', 'OON'); eq('ДОН', 'DON'); eq('Дон', 'Don'); eq('Нохчийн', 'Noxçiyŋ');
   console.log('== Mots spéciaux N en majuscules inchangés');
   eq('ПЛАН', 'PLAN');
+  console.log('== Хорасан garde son n ; « ь » entre consonne et « о » = i');
+  eq('Хорасан-Резавин', 'Xorasan-Rezaviŋ'); eq('Хорасан', 'Xorasan'); eq('ХОРАСАН', 'XORASAN'); eq('Хорасанан', 'Xorasanaŋ');
+  eq('фьорд', 'fiord'); eq('каньон', 'kanion'); eq('Кастильо', 'Kastilio'); eq('КАНЬОН', 'KANION'); eq('ФЬОРДАН', 'FIORDAŊ');
+  eq('ГӀеуьньон', 'Ġeünion'); eq('хьо', 'ẋo'); eq('ньоь', 'nö'); eq('Пьер', 'Pier');
   console.log('TOTAL : ' + ok + ' OK, ' + ko + ' échec(s)');
   process.exit(ko ? 1 : 0);
 })();
