@@ -55,6 +55,10 @@ const eq = (input, expected) => {
 
   eq('Ивье', 'Ivie'); eq('Ивьенан', 'Ivienaŋ'); eq('ИВЬЕ', 'IVIE'); eq('ИВЬЕНАН', 'IVIENAŊ');
 
+  console.log('== mots et sigles en majuscules : la palochka s’écrit J majuscule');
+  eq('РӀА', 'RJA'); eq('РIА', 'RJA'); eq('РӀА академик', 'RJA akademik'); eq('МӀМ', 'MJM'); eq('СӀПС', 'SJPS'); eq('РМӀА', 'RMJA');
+  eq('ЦГӀМӀ', 'CĠMJ'); eq('БӀЕ', 'BJE'); eq('МӀАРА', 'MJARA'); eq('ЙОӀ', 'YOJ'); eq('ШАРӀ', 'ŞARJ'); eq('ЦӀЕ', 'ĊE'); eq('мӀара', 'mjara'); eq('МӀара', 'Mjara'); eq('Ӏаьржа', 'Järƶa');
+
   console.log('TOTAL : ' + ok + ' OK, ' + ko + ' échec(s)');
   process.exit(ko ? 1 : 0);
 })();

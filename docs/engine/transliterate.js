@@ -1497,6 +1497,14 @@ function translate(text) {
   translation = translation.replace(/е/g, 'e').replace(/Е/g, 'E');
   // « I » des mots en majuscules avec « ьо » (КАНЬОН → KANION) : posé en U+E000 pour ne pas être lu comme une palochka.
   translation = translation.replace(/\uE000/g, 'I');
+  // Mots et sigles entièrement en MAJUSCULES : la palochka s'écrit « J » majuscule (РӀА → RJA, de « Jilma » ; БӀЕ → BJE). Elle
+  // ressortait en minuscule au milieu des capitales (RjA). Il faut au moins deux autres lettres, toutes majuscules.
+  translation = translation.replace(/(?<![\p{L}\p{M}])[\p{L}\p{M}]+(?![\p{L}\p{M}])/gu, (w) => {
+    if (!w.includes('j')) return w;
+    const rest = w.replace(/j/g, '');
+    if (rest !== rest.toUpperCase() || (rest.match(/\p{Lu}/gu) || []).length < 2) return w;
+    return w.replace(/j/g, 'J');
+  });
 
   console.log("=== FIN TRADUCTION ===");
   return translation;
