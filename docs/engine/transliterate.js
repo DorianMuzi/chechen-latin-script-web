@@ -43,8 +43,153 @@ const defaultAlphabet = {
   defaultAlphabet[c.toUpperCase() + 'ЬО'] = l.toUpperCase() + '\uE000O';   // U+E000 = « I » provisoire (voir la dernière étape)
 });
 
+// Запорожье, Приморье : « Zaporoƶie », « Primorie » (les formes minuscule et capitalisée sont dans replacements.txt ; la forme
+// tout en majuscules est ici à cause du « I » provisoire U+E000).
+defaultAlphabet['ЗАПОРОЖЬЕ'] = 'ZAPOROƵE';
+defaultAlphabet['ПРИМОРЬЕ'] = 'PRIMORE';
+defaultAlphabet['ЗАКАРПАТЬЕ'] = 'ZAKARPATE';
+defaultAlphabet['ПОШЕХОНЬЕ'] = 'POŞEXONE';
+
+// « къевл… » → « q̇övl… » (Къевлина = Q̇övlina). Les lignes « къевл… » de replacements.txt ne servent à rien ici : les combinaisons
+// ont déjà changé « къ » en « q̇ » quand les remplacements s'appliquent ; les clés doivent donc être écrites avec « q̇ ».
+[['q̇евл', 'q̇övl'], ['q̇евли', 'q̇övli'], ['q̇евлл', 'q̇övll'], ['q̇евлира', 'q̇övlira']].forEach(([from, to]) => {
+  defaultAlphabet[from] = to;
+  defaultAlphabet['Q̇' + from.slice(2)] = 'Q̇' + to.slice(2);
+});
+defaultAlphabet['Q̇ЕВЛ'] = 'Q̇ÖVL';
+
+// Lignes de replacements.txt réactivées : la clé est écrite telle qu'elle se présente au moment des remplacements (après « хь » → « ẋ »,
+// « къ » → « q̇ » et la décision n/ŋ). Sans cela la ligne n'a aucun effet. (Liste produite à partir de replacements.txt.)
+[
+  ["ъектаŋ", "yektaŋ"],
+  ["ъектан", "yektan"],
+  ["qиŋ йу", "qin yu"],
+  ["qиŋ бу", "qin bu"],
+  ["КанаӀаŋ", "Kanajan"],
+  ["КанаӀан", "Kanajan"],
+  ["Ӏалуŋ Бахут", "Jalun Baxut"],
+  ["HушаӀаŋ", "Huşajan"],
+  ["HушаӀан", "Huşajan"],
+  ["ГадӀаŋ", "Gadjan"],
+  ["ГадӀан", "Gadjan"],
+  ["Адаŋ-Яhуŋ", "Adan-Yahuŋ"],
+  ["Адаŋ-Яhун", "Adan-Yahun"],
+  ["Адаŋ-Яhу", "Adan-Yahu"],
+  ["НаӀамаŋ", "Najaman"],
+  ["НаӀаман", "Najaman"],
+  ["Шамраŋ-ġалиŋ", "Şamran-ġaliŋ"],
+  ["Шамраŋ-ġалин", "Şamran-ġalin"],
+  ["Шамраŋ-ġал", "Şamran-ġal"],
+  ["Ӏеqраŋ-ġалиŋ", "Jеqran-ġaliŋ"],
+  ["Ӏеqраŋ-ġалин", "Jеqran-ġalin"],
+  ["Ӏеqраŋ-ġал", "Jеqran-ġal"],
+  ["qелинаŋ", "qölinaŋ"],
+  ["qелинан", "qölinan"],
+  ["qелиŋ", "qölin"],
+  ["qелин", "qölin"],
+  ["qелира", "qölira"],
+  ["Qелиŋ", "Qölin"],
+  ["Qелин", "Qölin"],
+  ["Qелира", "Qölira"],
+  ["сẋаевлла", "sẋayövlla"],
+  ["Якиŋ", "Yakin"],
+  ["Якин", "Yakin"],
+  ["хевшиŋ", "xövşin"],
+  ["хевшин", "xövşin"],
+  ["евзиŋ", "yövzin"],
+  ["евзин", "yövzin"],
+  ["вевзиŋ", "vövzin"],
+  ["вевзин", "vövzin"],
+  ["чевнаŋ", "çövnaŋ"],
+  ["чевнан", "çövnan"],
+  ["Эẋана", "Äẋana"],
+  ["эẋана", "äẋana"],
+  ["Эẋаŋ", "Äẋaŋ"],
+  ["Эẋан", "Äẋan"],
+  ["эẋаŋ", "äẋaŋ"],
+  ["эẋан", "äẋan"],
+  ["Эẋ", "Äẋ"],
+  ["Эẋо", "Äẋo"],
+  ["Эẋе", "Äẋe"],
+  ["эẋ", "äẋ"],
+  ["эẋо", "äẋo"],
+  ["эẋе", "äẋe"],
+  ["тевниŋ", "tövniŋ"],
+  ["тевнин", "tövnin"],
+  ["Тевниŋ", "Tövniŋ"],
+  ["Тевнин", "Tövnin"],
+  ["деq̇алъе", "dеq̇aləйе"],
+  ["Деq̇алъе", "Dеq̇aləйе"],
+  ["ṫееана", "ṫейеana"],
+  ["ṫееар", "ṫейеar"],
+  ["ṫеенар", "ṫейеnar"],
+  ["Ṫееана", "Ṫейеana"],
+  ["Ṫееар", "Ṫейеar"],
+  ["Ṫеенар", "Ṫейеnar"],
+  ["Аджлуŋ", "Adƶlun"],
+  ["Аджлун", "Adƶlun"],
+  ["ċевнаŋ", "ċövnaŋ"],
+  ["ċевнан", "ċövnan"],
+  ["ċевн", "ċövn"],
+  ["Ċевнаŋ", "Ċövnaŋ"],
+  ["Ċевнан", "Ċövnan"],
+  ["Ċевн", "Ċövn"],
+  ["оẋаехк", "oẋaйеxk"],
+  ["hоттае", "hottaйе"],
+  ["якqийен", "yakqiййеŋ"],
+  ["якqийеян", "yakqiййейaŋ"],
+  ["якqийе", "yakqiййе"],
+  ["Якqийен", "Yakqiййеŋ"],
+  ["Якqийеян", "Yakqiййейaŋ"],
+  ["Якqийе", "Yakqiййе"],
+  ["лелаеŋ", "lеlaйеŋ"],
+  ["лелаен", "lеlaйеn"],
+  ["k̇елẋаръе", "k̇еlẋarəйе"],
+  ["Q̇евq̇", "Q̇övq̇"],
+  ["q̇евq̇", "q̇övq̇"],
+  ["Q̇евс", "Q̇övs"],
+  ["q̇евс", "q̇övs"],
+  ["ç̇аġе", "ç̇aġйе"],
+  ["Ньевġ", "Nievġ"],
+  ["Ча́плиŋ", "Çáplin"],
+  ["Ча́плин", "Çáplin"],
+  ["сẋаелла", "sẋaйеlla"],
+  ["ẋалъе", "ẋaləйе"],
+  ["qае", "qaйе"],
+  ["девнаŋ", "dövnaŋ"],
+  ["девнан", "dövnan"],
+  ["-миŋ", "-min"],
+  ["-мин", "-min"],
+  ["ġевтт", "ġövtt"],
+  ["hиндиевропиŋ", "hindiйеvropiŋ"],
+  ["hиндиевропин", "hindiйеvropin"],
+  ["Саŋ-", "San-"],
+].forEach(([from, to]) => { defaultAlphabet[from] = to; });
+
+// La ligne « евзин » (yövzin) ne doit pas atteindre « бевзин », « девзин » (bövzin, dövzin, d'après les lignes бевз / девз).
+[['бевзин', 'bövzin'], ['бевзиŋ', 'bövziŋ'], ['девзин', 'dövzin'], ['девзиŋ', 'dövziŋ'],
+  // « левзина » = lövzina (et non lyövzina)
+  ['левзин', 'lövzin'], ['левзиŋ', 'lövziŋ'], ['Левзин', 'Lövzin'], ['Левзиŋ', 'Lövziŋ'],
+  ['левза', 'lövza'], ['Левза', 'Lövza'], ['левзира', 'lövzira'], ['Левзира', 'Lövzira'], ['левзич', 'lövziç'], ['Левзич', 'Lövziç']]
+  .forEach(([from, to]) => { defaultAlphabet[from] = to; });
+
+// « евза » (connaître : вевза, бевза, девза… et тевза…) : après une consonne « евз » s'écrit « övz » (jamais « yövz »), et en début
+// de mot « Евз… » = « Yövz… » comme en minuscule. Les clés sont plus longues que « евза / евзин / евзира » pour passer avant elles.
+// (« невзаим… » est du russe : il garde « ev ».)
+defaultAlphabet['невзаим'] = 'nevzaim';
+defaultAlphabet['Невзаим'] = 'Nevzaim';
+[['в', 'v'], ['б', 'b'], ['д', 'd'], ['т', 't'], ['з', 'z']].forEach(([c, l]) => {
+  [['евза', 'övza'], ['евзи', 'övzi'], ['евзин', 'övzin'], ['евзиŋ', c === 'в' ? 'övzin' : 'övziŋ'], ['евзира', 'övzira']].forEach(([cy, la]) => {
+    defaultAlphabet[c + cy] = l + la;
+    defaultAlphabet[c.toUpperCase() + cy] = l.toUpperCase() + la;
+  });
+});
+[['Евза', 'Yövza'], ['Евзин', 'Yövzin'], ['Евзиŋ', 'Yövzin'], ['Евзира', 'Yövzira']].forEach(([from, to]) => { defaultAlphabet[from] = to; });
+
 // Mots dont le « н » final dépend du contexte (voir phase 0.2b) : nom propre (majuscule + nom propre) → « n », sinon « ŋ ».
 const NAME_N_WORDS = ['сан', 'бан'];
+// Noms propres homographes d'un génitif (voir phase 0.2c) : avec une majuscule ils gardent « n », sauf devant un mot en minuscule.
+const PLACE_N_WORDS = ['боран'];
 function isUppercaseLetter(char) {
   return char >= 'A' && char <= 'Z' || char >= 'А' && char <= 'Я';
 }
@@ -446,6 +591,13 @@ function translate(text) {
   const specialNWordMarkers = new Map();
   let markerIndex = 0;
 
+  // 0.0 - Quelques lignes de replacements.txt portent sur des mots commençant par « е » (liste special_e_words) : ils sont mis de
+  // côté avant les remplacements, qui ne les voient donc jamais. On écrit ici le « й » attendu avant tout le reste (аe → айе).
+  for (const [from, to] of [['ерзаехьа', 'ерзайехьа'], ['ехкаел', 'ехкайел'], ['еллаели', 'еллайели'], ['еллаелл', 'еллайелл'],
+    ['екъае', 'екъайе'], ['Екъае', 'Екъайе']]) {
+    if (text.includes(from)) text = text.split(from).join(to);
+  }
+
   // 0.1 - Marquer les mots spéciaux commençant par 'е' ou 'Е'
   let textIndex = 0;
   while (textIndex < text.length) {
@@ -531,6 +683,27 @@ function translate(text) {
       }
     }
   }
+  // 0.2c - Nom propre homographe d'un génitif : « Боран » (le village, la personne : « Boran ») et « Боран гӀалин » (génitif de
+  // « Бор » : « Boraŋ »). Avec une MAJUSCULE le mot garde son « n », sauf quand un mot en MINUSCULE le suit (гӀалин, кӀошт,
+  // йуьртан) ; tout en majuscules devant un autre mot, rien ne change. En minuscule : rien ne change. Liste : PLACE_N_WORDS.
+  {
+    const placeRegex = new RegExp('(?<![\\p{L}\\u04C0])(' + PLACE_N_WORDS.join('|') + ')(?![\\p{L}\\u04C0])', 'giu');
+    for (const match of [...text.matchAll(placeRegex)].reverse()) {
+      const found = match[0];
+      if (found[0] === found[0].toLowerCase()) continue;
+      const end = match.index + found.length;
+      const next = /^(?:[ \u00A0]+|-)([\p{L}\u04C0])/u.exec(text.slice(end));
+      if (next) {
+        const lowerNext = next[1] !== '\u04C0' && next[1] === next[1].toLowerCase();
+        if (lowerNext || found === found.toUpperCase()) continue;
+      }
+      const marker = `__SPECIAL_N_WORD_${markerIndex}__`;
+      specialNWordMarkers.set(marker, found);
+      text = text.slice(0, match.index) + marker + text.slice(end);
+      markerIndex++;
+    }
+  }
+
   // 0.3 - Mots spéciaux de special_words.txt : mots écrits avec un « I » latin (ou une variante)
   // à la place de la palochka. On normalise EN PLACE ces caractères en « Ӏ » (U+04C0) pour que le
   // pipeline normal les lise comme palochka. Aucun marqueur : le nombre de mots est conservé.

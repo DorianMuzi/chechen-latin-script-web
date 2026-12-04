@@ -32,6 +32,23 @@ const eq = (input, expected) => {
   eq('Хорасан-Резавин', 'Xorasan-Rezaviŋ'); eq('Хорасан', 'Xorasan'); eq('ХОРАСАН', 'XORASAN'); eq('Хорасанан', 'Xorasanaŋ');
   eq('фьорд', 'fiord'); eq('каньон', 'kanion'); eq('Кастильо', 'Kastilio'); eq('КАНЬОН', 'KANION'); eq('ФЬОРДАН', 'FIORDAŊ');
   eq('ГӀеуьньон', 'Ġeünion'); eq('хьо', 'ẋo'); eq('ньоь', 'nö'); eq('Пьер', 'Pier');
+  console.log('== lignes de replacements.txt réactivées');
+  eq('эхь', 'äẋ'); eq('Эхь', 'Äẋ'); eq('кхелин', 'qölin'); eq('евзин', 'yövzin'); eq('тӀееар', 'ṫeyear'); eq('цӀевн', 'ċövn');
+  eq('Сьюзен', 'Syuzen'); eq('Къевкъ', 'Q̇övq̇'); eq('НьевгӀ', 'Nievġ'); eq('бевзина', 'bövzina'); eq('девзина', 'dövzina'); eq('екъаелла', 'yeq̇ayella'); eq('ехкаел', 'yexkayel');
+
+  console.log('== « Боран » : nom propre = Boran, génitif devant un mot en minuscule = Boraŋ');
+  eq('йу Боран кӀошт', 'yu Boraŋ k̇oşt'); eq('Боран гӀалин гуо', 'Boraŋ ġaliŋ guo');
+  eq('Шейх Боран ( ) — Иранан', 'Şeyx Boran ( ) — Iranaŋ'); eq('Боран ( ) — Туркойчоьнан', 'Boran ( ) — Turkoyçönaŋ');
+  eq('Боран (Батталгази)', 'Boran (Battalgazi)'); eq('Боран', 'Boran'); eq('боран', 'boraŋ'); eq('БОРАН (', 'BORAN ('); eq('Боранан', 'Boranaŋ');
+
+  eq('левзина', 'lövzina'); eq('Левзина', 'Lövzina'); eq('левзин', 'lövziŋ'); eq('левзинчу', 'lövzinçu'); eq('бевзина', 'bövzina'); eq('евзин', 'yövzin');
+
+  eq('левзича', 'lövziça'); eq('левзичура', 'lövziçura'); eq('левзичахьа', 'lövziçaẋa'); eq('Бевзина', 'Bövzina'); eq('евзина', 'yövzina'); eq('Евзина', 'Yövzina');
+
+  eq('Вевза', 'Vövza'); eq('вевзира', 'vövzira'); eq('Бевзира', 'Bövzira'); eq('Девзина', 'Dövzina'); eq('Евзаш', 'Yövzaş'); eq('Евзира', 'Yövzira'); eq('тевзана', 'tövzana'); eq('вевзин', 'vövzin');
+
+  eq('зевзалг', 'zövzalg'); eq('невзаимной', 'nevzaimnoy');
+
   console.log('TOTAL : ' + ok + ' OK, ' + ko + ' échec(s)');
   process.exit(ko ? 1 : 0);
 })();
