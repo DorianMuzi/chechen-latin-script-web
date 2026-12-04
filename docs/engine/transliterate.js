@@ -49,6 +49,7 @@ defaultAlphabet['ЗАПОРОЖЬЕ'] = 'ZAPOROƵE';
 defaultAlphabet['ПРИМОРЬЕ'] = 'PRIMORE';
 defaultAlphabet['ЗАКАРПАТЬЕ'] = 'ZAKARPATE';
 defaultAlphabet['ПОШЕХОНЬЕ'] = 'POŞEXONE';
+defaultAlphabet['ИВЬЕ'] = 'VE';
 
 // « къевл… » → « q̇övl… » (Къевлина = Q̇övlina). Les lignes « къевл… » de replacements.txt ne servent à rien ici : les combinaisons
 // ont déjà changé « къ » en « q̇ » quand les remplacements s'appliquent ; les clés doivent donc être écrites avec « q̇ ».
@@ -185,6 +186,17 @@ defaultAlphabet['Невзаим'] = 'Nevzaim';
   });
 });
 [['Евза', 'Yövza'], ['Евзин', 'Yövzin'], ['Евзиŋ', 'Yövzin'], ['Евзира', 'Yövzira']].forEach(([from, to]) => { defaultAlphabet[from] = to; });
+
+// « евзуш » = yövzuş, « евзен » (en fin de mot) = yövzeŋ ; après une consonne : övz, comme le reste de la famille.
+[['евзуш', 'yövzuş'], ['Евзуш', 'Yövzuş'], ['евзеŋ', 'yövzeŋ'], ['Евзеŋ', 'Yövzeŋ'],
+  // « йевзуш » ne double pas le y ; « Плевзен » (nom de ville) garde « ev »
+  ['йевзуш', 'yövzuş'], ['Йевзуш', 'Yövzuş'], ['йевзеŋ', 'yövzeŋ'], ['Йевзеŋ', 'Yövzeŋ'], ['плевзеŋ', 'plevzeŋ'], ['Плевзеŋ', 'Plevzeŋ']].forEach(([from, to]) => { defaultAlphabet[from] = to; });
+[['в', 'v'], ['б', 'b'], ['д', 'd'], ['т', 't'], ['з', 'z']].forEach(([c, l]) => {
+  [['евзуш', 'övzuş'], ['евзеŋ', 'övzeŋ']].forEach(([cy, la]) => {
+    defaultAlphabet[c + cy] = l + la;
+    defaultAlphabet[c.toUpperCase() + cy] = l.toUpperCase() + la;
+  });
+});
 
 // Mots dont le « н » final dépend du contexte (voir phase 0.2b) : nom propre (majuscule + nom propre) → « n », sinon « ŋ ».
 const NAME_N_WORDS = ['сан', 'бан'];

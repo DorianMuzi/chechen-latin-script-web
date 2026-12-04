@@ -49,6 +49,12 @@ const eq = (input, expected) => {
 
   eq('зевзалг', 'zövzalg'); eq('невзаимной', 'nevzaimnoy');
 
+  eq('евзуш', 'yövzuş'); eq('Евзуш', 'Yövzuş'); eq('евзен', 'yövzeŋ'); eq('Евзен', 'Yövzeŋ'); eq('евзеров', 'evzerov');
+
+  eq('йевзуш', 'yövzuş'); eq('Плевзен', 'Plevzeŋ'); eq('вевзуш', 'vövzuş');
+
+  eq('Ивье', 'Ivie'); eq('Ивьенан', 'Ivienaŋ'); eq('ИВЬЕ', 'IVIE'); eq('ИВЬЕНАН', 'IVIENAŊ');
+
   console.log('TOTAL : ' + ok + ' OK, ' + ko + ' échec(s)');
   process.exit(ko ? 1 : 0);
 })();
