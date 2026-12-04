@@ -58,7 +58,7 @@ const unb64u = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base
     ck('bouton « Share » visible entre Signaler et Copier', lay.order && lay.vis && lay.label === 'Share', JSON.stringify(lay));
     await click(s, '#btnShare');
     let m = await menuInfo(s, 'shareMenu');
-    ck('clic : menu ouvert avec WhatsApp, Telegram, X, Copier le lien (pas de Facebook pour un texte)', !m.hidden && m.ids.join() === 'whatsapp,telegram,x,copy' + MZ && m.labels[3] === '⧉ Copy link', JSON.stringify(m));
+    ck('clic : menu ouvert avec WhatsApp, Telegram, X, Copier le lien (pas de Facebook pour un texte)', !m.hidden && m.ids.join() === 'whatsapp,telegram,x,copy' + MZ && m.labels[3] === 'Copy link', JSON.stringify(m));
     ck('le menu est entièrement visible, rien n\'est rogné', m.inView && m.lastOnTop === true, JSON.stringify(m));
     ck('focus sur le premier choix, aria-expanded', m.focus === 'whatsapp' && (await ev(s, "document.getElementById('btnShare').getAttribute('aria-expanded')")) === 'true', JSON.stringify(m));
     { const sh = await br.send('Page.captureScreenshot', { format: 'png' }, s); fs.writeFileSync(path.join(OUT, 'share-menu.png'), Buffer.from(sh.data, 'base64')); }

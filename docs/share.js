@@ -18,7 +18,7 @@
 //
 // Partage (2.7) : logique commune à la popup/au panneau de l'extension ET au site web (le site copie ce fichier à la génération).
 // Rien n'est envoyé : un clic ouvre la page de partage du service choisi (adresse construite ici) ; la personne relit et envoie.
-// Ce fichier ne touche pas à la page : il fabrique seulement des adresses et des listes de choix.
+// Ce fichier ne touche pas à la page : il fabrique des adresses, des listes de choix et les icônes (que l'appelant place).
 //
 // Deux contextes (ctx.mode) :
 //  - 'ext' (extension) : « Partager » envoie UNIQUEMENT le texte converti (aucun lien) ; « Partager le projet » envoie le lien de
@@ -122,9 +122,47 @@
     return o;
   }
 
+  // Icônes des choix (2.9) : tracés intégrés au code, aucun fichier extérieur. Les services gardent leur couleur ; X, le lien
+  // et « Plus » prennent la couleur du texte (clair / sombre). « Copier le lien » : l'icône du lien se fond en ✓ après la copie.
+  var ICONS = {
+    whatsapp: ['#25D366', 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z'],
+    telegram: ['#26A5E4', 'M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z'],
+    x: ['currentColor', 'M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932zm-1.291 19.491h2.039L6.486 3.24H4.298z'],
+    facebook: ['#1877F2', 'M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z'],
+    more: ['currentColor', 'M5 9.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zm7 0a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zm7 0a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z']
+  };
+  var LINK_PATH = 'M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4';
+  var CHECK_PATH = 'M4.5 12.5l5 5L19.5 7';
+
+  function drawn(doc, d, fill, stroke, cls) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = doc.createElementNS(ns, 'svg'), p = doc.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    svg.setAttribute('class', cls);
+    p.setAttribute('d', d); p.setAttribute('fill', fill);
+    if (stroke) { p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '2.2'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); }
+    svg.appendChild(p);
+    return svg;
+  }
+
+  // Élément à placer devant le libellé d'un choix (ou null si le choix n'a pas d'icône)
+  function icon(id) {
+    var doc = root.document;
+    if (!doc) return null;
+    if (id === 'copy') {
+      var box = doc.createElement('span');
+      box.className = 'cp-ico'; box.setAttribute('aria-hidden', 'true');
+      box.appendChild(drawn(doc, LINK_PATH, 'none', true, 'share-ico cp-a'));
+      box.appendChild(drawn(doc, CHECK_PATH, 'none', true, 'share-ico cp-b'));
+      return box;
+    }
+    var def = ICONS[id];
+    return def ? drawn(doc, def[1], def[0], false, 'share-ico') : null;
+  }
+
   root.CLS_SHARE = {
     PROJECT_URL: PROJECT_URL, STORE: STORE, LINK_MAX: LINK_MAX, X_MAX: X_MAX,
     b64urlEncode: b64urlEncode, b64urlDecode: b64urlDecode, readSharedText: readSharedText,
-    storeUrl: storeUrl, data: dataFor, items: itemsFor, nativeData: nativeData
+    storeUrl: storeUrl, data: dataFor, items: itemsFor, nativeData: nativeData, icon: icon
   };
 })(typeof window !== 'undefined' ? window : this);

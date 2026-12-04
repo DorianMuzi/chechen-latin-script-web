@@ -567,7 +567,9 @@
       b.setAttribute('data-share', it.id);
       var name = document.createElement('span');
       name.className = 'lang-name';
-      name.textContent = (it.copy ? '⧉ ' : '') + it.label;
+      name.textContent = it.label;
+      var ic = SHARE.icon(it.id);
+      if (ic) b.appendChild(ic);
       b.appendChild(name);
       b.addEventListener('click', function () {
         if (it.copy) {
