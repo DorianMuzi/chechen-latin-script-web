@@ -566,7 +566,17 @@ function translate(text) {
   text = text.replace(' детта ', ' dätta ');
   text = text.replace(' етт', ' yätt');
   text = text.replace(' евлла', ' yövlla');
-  text = text.replace(' ен ', ' yeŋ ');
+  // 0.0a - « ен » dans un nom espagnol écrit en cyrillique (Каса ен Зона Федерал, Лома де ен Медио, Кристо ен эль Камино) :
+  // « en ». Reconnu quand un mot à majuscule le suit après un mot à majuscule (ou « де »), ou quand « эль, ла, лас, лос » le suit
+  // après un mot à majuscule. Le « ен » tchétchène entre deux mots ordinaires (ен кхел, ен меттиг) n'est pas concerné.
+  text = text.replace(/([\p{L}\u04C0-]+)([ \u00A0]+)(ен|Ен)(?=[ \u00A0]+([\p{L}\u04C0-]+))/gu, (m, prev, space, en, next) => {
+    const capital = (w) => w[0] !== '\u04C0' && w[0] !== w[0].toLowerCase();
+    if (prev.toLowerCase().endsWith('хь')) return m;   // locatif tchétchène (« Европехь ен … »)
+    const spanish = (capital(next) && (capital(prev) || prev === 'де')) || (capital(prev) && /^(эль|ла|лас|лос)$/.test(next));
+    return spanish ? prev + space + (en === 'Ен' ? 'En' : 'en') : m;
+  });
+
+  text = text.replace(/ ен(?= )/g, ' yeŋ');   // toutes les occurrences, pas seulement la première
   text = text.replace(' мин ', ' min ');
   text = text.replace(' Ӏаьржа ', ' järƶa ');
   text = text.replace(' Ӏаьржо ', ' järƶo ');

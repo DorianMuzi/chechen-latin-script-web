@@ -66,6 +66,12 @@ const eq = (input, expected) => {
   eq('ЮЬРДАХА', 'YÜRDAXA'); eq('ЕВРОСОЮЗА', 'YEVROSOYUZA'); eq('ЕРГОЛЬСКАЯ', 'YERGOLSKAYA'); eq('БИЛГАЛЪЯЬККХИНА', 'BILGALƏYÄKQINA');
   eq('Юьртахь', 'Yürtaẋ'); eq('Ян', 'Yan'); eq('Я', 'Ya');
 
+  console.log('== « ен » espagnol = en ; « ен » tchétchène inchangé');
+  eq('Каса ен Зона Федерал', 'Kasa en Zona Federal'); eq('Лома де ен Медио', 'Loma de en Medio'); eq('Кристо ен эль Камино', 'Kristo en el Kamino'); eq('Ранчо ен Паз', 'Ranço en Paz');
+  eq('суьдхочо ен кхел', 'südxoço yeŋ qel'); eq('Европехь ен кегийра', 'Yevropeẋ yeŋ kegiyra'); eq('Каса ен', 'Kasa eŋ');
+
+  eq('нохчаша ен кхел, ткъа суьдхочо ен меттиг', 'noxçaşa yeŋ qel, tq̇a südxoço yeŋ mettig'); eq('а ен ен б', 'a yeŋ yeŋ b'); eq('суьдхочо ен кхел ен меттиг ен а', 'südxoço yeŋ qel yeŋ mettig yeŋ a');
+
   console.log('TOTAL : ' + ok + ' OK, ' + ko + ' échec(s)');
   process.exit(ko ? 1 : 0);
 })();
