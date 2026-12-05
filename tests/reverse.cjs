@@ -50,7 +50,7 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
       ['lettres à point combinant : q̇ k̇ ç̇ → къ кӀ чӀ', 'q̇ k̇ ç̇', 'къ кӀ чӀ'],
       ['ä ö ü → аь оь уь', 'ä ö ü', 'аь оь уь'],
       ['ŋ → н, ə → ъ, ş → ш', 'ŋ ə ş', 'н ъ ш'],
-      ['y seul → й ; yä, yü → яь, юь', 'y yä yü', 'й яь юь'],
+      ['y seul → й ; yä, yü → йаь, йуь (orthographe de 2020)', 'y yä yü', 'й йаь йуь'],
       ['majuscule initiale', 'Noxçiyŋ Mott', 'Нохчийн Мотт'],
       ['tout en majuscules', 'QIŊ', 'КХИН'],
       ['majuscule + lettre composée : Ẋ Ġ Q̇', 'Ẋa Ġa Q̇a', 'Хьа Гӏа Къа'],
@@ -66,6 +66,10 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     ck('y positionnel : « yara » (début de mot) → йара ; « oẋayala » (après voyelle) → охьайала', (await conv('yara')) === 'йара' && (await conv('oẋayala')) === 'охьайала');
     ck('y positionnel : après une consonne (mots russes) « byudƶete » → бюджете, « Styuart » → Стюарт', (await conv('byudƶete')) === 'бюджете' && (await conv('Styuart')) === 'Стюарт');
     ck('e en début de mot → э (« ezar » → эзар) ; e ailleurs → е (« mott », « eşar » plus loin)', (await conv('ezar')) === 'эзар' && (await conv('vezar')) === 'везар');
+
+    ck('orthographe 2020 : « yälla » → йаьлла, « yüẋig » → йуьхьиг, « duryaŋ » → дурйан, « gulyarxoy » → гулйархой', (await conv('yälla yüẋig duryaŋ gulyarxoy')) === 'йаьлла йуьхьиг дурйан гулйархой', await conv('yälla yüẋig duryaŋ gulyarxoy'));
+    ck('« yeşa » → йеша (l’ancienne écriture еша reste au clic), « yevropa » → европа, « kompyuter » → компьютер', (await conv('yeşa yevropa kompyuter')) === 'йеша европа компьютер' && (await ev(s, "CLS_REV.tokens('yeşa',{})[0].variants.join(',')")) === 'йеша,еша', await conv('yeşa yevropa kompyuter'));
+    ck('mots russes après consonne inchangés : « sentyabr » → сентябр, « ulyanov » → улянов', (await conv('sentyabr ulyanov')) === 'сентябр улянов', await conv('sentyabr ulyanov'));
 
     L('== 2. Dictionnaire inversé construit à partir du moteur');
     const size = await ev(s, 'CLS_REV.size()');

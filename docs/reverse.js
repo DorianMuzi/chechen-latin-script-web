@@ -43,6 +43,10 @@
   };
 
   var dict = Object.create(null);   // mot latin (minuscules, NFC) → mot cyrillique (minuscules)
+  var oldForm = Object.create(null); // mot latin → ancienne écriture (« е… »), proposée au clic quand le dictionnaire écrit « йе… »
+  // Orthographe tchétchène de 2020 : le son [й] s'écrit йа, йу, йе… (я, ю, е restent dans les emprunts au russe et les noms propres).
+  // Après une consonne, on écrit « й » dans ces formes tchétchènes (composés avec йан, йала, йаккха, йоккха, йац, йурт…).
+  var NATIVE_AFTER_CONS = /^y(?:a(?:rx|la|lo|c(?![ie])|ŋ|kq|qq)|okq|urt)/;
   var dictAlt = Object.create(null);
 
   function isUpper(ch) { return ch !== ch.toLowerCase() && ch === ch.toUpperCase(); }
@@ -121,6 +125,7 @@
           if (o.yMode === 'positional' && (nx === 'a' || nx === 'u' || nx === 'o')) {
             var prev = i > 0 ? w.charAt(i - 1) : '';
             var afterConsonant = prev !== '' && 'aeiouy\u00E4\u00F6\u00FC\u0259'.indexOf(prev) < 0;
+            if (afterConsonant && !(prev === 'd' && w.indexOf('yurt', i) === i) && (NATIVE_AFTER_CONS.test(w.slice(i)) || /(?:lar|gul)$/.test(w.slice(0, i)))) afterConsonant = false;
             var soft = (nx === 'a' ? 'я' : nx === 'u' ? 'ю' : 'ё'), hard = 'й' + (nx === 'a' ? 'а' : nx === 'u' ? 'у' : 'о');
             out += afterConsonant ? pick(soft, hard, true) : pick(hard, soft, false);
             i++;
@@ -128,9 +133,9 @@
           else if (nx === 'a') { out += pick(o.ya, o.ya === 'я' ? 'йа' : 'я', false); i++; }
           else if (nx === 'u') { out += pick(o.yu, o.yu === 'ю' ? 'йу' : 'ю', false); i++; }
           else if (nx === 'o') { out += pick(o.yo, o.yo === 'ё' ? 'йо' : 'ё', false); i++; }
-          else if (nx === 'e') { var dy = start ? o.yeInitial : o.yeMiddle; out += pick(dy, dy === 'е' ? 'йе' : 'е', false); i++; }
-          else if (nx === 'ä') { out += 'яь'; i++; }
-          else if (nx === 'ü') { out += 'юь'; i++; }
+          else if (nx === 'e') { var dy = start ? (w.indexOf('yevr') === 0 ? 'е' : o.yeInitial) : o.yeMiddle; out += pick(dy, dy === 'е' ? 'йе' : 'е', false); i++; }   // yevr… = Европа
+          else if (nx === 'ä') { out += pick('йаь', 'яь', false); i++; }
+          else if (nx === 'ü') { out += pick('йуь', 'юь', false); i++; }
           else out += 'й';
           break;
         case 'ä': out += 'аь'; break;       // ä → аь
@@ -155,11 +160,13 @@
   // Construit le dictionnaire inversé à partir du moteur : paires de replacements.txt (cyrillique,latin) et mots des listes de
   // mots spéciaux traduits par le moteur. translate : fonction du moteur ; data : { fichier: texte }.
   function init(translate, data) {
-    dict = Object.create(null); dictAlt = Object.create(null);
+    dict = Object.create(null); dictAlt = Object.create(null); oldForm = Object.create(null);
     function add(lat, cyr) {
       lat = lower(String(lat).normalize('NFC').trim()); cyr = String(cyr).trim().toLowerCase().replace(/ӏ/g, PALOCHKA);
       if (!lat || !cyr || lat === cyr) return;
       if (!/^[\p{Script=Latin}̀-ͯ'-]+$/u.test(lat)) return;
+      // listes écrites à l'ancienne (« еша » = yeşa) : l'orthographe de 2020 écrit « йеша » ; l'ancienne reste au clic
+      if (lat.indexOf('ye') === 0 && cyr.charAt(0) === 'е' && cyr.indexOf('евр') !== 0) { if (oldForm[lat] === undefined) oldForm[lat] = cyr; cyr = 'й' + cyr; }
       if (dict[lat] === undefined) dict[lat] = cyr;
       else if (dict[lat] !== cyr) { (dictAlt[lat] = dictAlt[lat] || []).push(cyr); }
     }
@@ -226,7 +233,11 @@
       var w = m[0], lw = lower(w), hit = dict[lw];
       if (hit !== undefined || lw.indexOf('-') >= 0) {
         var r = convertWord(w, opt);
-        res.push({ text: r.out, word: true, src: w, key: lw, variants: [r.out], idx: 0, doubt: false, known: hit !== undefined });
+        var vs = [r.out];
+        if (hit !== undefined && oldForm[lw] !== undefined) vs.push(applyCase(w, oldForm[lw]));
+        var pickd = 0, chd = choices && choices[lw];
+        if (chd) { var kd = vs.map(function (v) { return v.toLowerCase(); }).indexOf(String(chd).toLowerCase()); if (kd >= 0) pickd = kd; }
+        res.push({ text: vs[pickd], word: true, src: w, key: lw, variants: vs, idx: pickd, doubt: false, known: hit !== undefined });
       } else {
         var an = analyse(lw, opt);
         var variants = [applyCase(w, an.out)].concat(an.alts.map(function (v) { return applyCase(w, v); }));
