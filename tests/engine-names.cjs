@@ -61,6 +61,11 @@ const eq = (input, expected) => {
 
   eq('Ф. Бёрнген', 'F. Börngen'); eq('Щёкин', 'Şökiŋ'); eq('Щёкинан', 'Şökinaŋ'); eq('Щёкино', 'Şökino');
 
+  eq('ПОНОМАРЁВА', 'PONOMARYOVA'); eq('Пономарёва', 'Ponomaryova'); eq('АКТЁР', 'AKTYOR'); eq('Ёлка', 'Yolka'); eq('ЁЛКА', 'YOLKA'); eq('щётка', 'şyotka');
+
+  eq('ЮЬРДАХА', 'YÜRDAXA'); eq('ЕВРОСОЮЗА', 'YEVROSOYUZA'); eq('ЕРГОЛЬСКАЯ', 'YERGOLSKAYA'); eq('БИЛГАЛЪЯЬККХИНА', 'BILGALƏYÄKQINA');
+  eq('Юьртахь', 'Yürtaẋ'); eq('Ян', 'Yan'); eq('Я', 'Ya');
+
   console.log('TOTAL : ' + ok + ' OK, ' + ko + ' échec(s)');
   process.exit(ko ? 1 : 0);
 })();

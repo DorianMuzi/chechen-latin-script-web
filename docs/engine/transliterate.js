@@ -1505,6 +1505,14 @@ function translate(text) {
     if (rest !== rest.toUpperCase() || (rest.match(/\p{Lu}/gu) || []).length < 2) return w;
     return w.replace(/j/g, 'J');
   });
+  // De même « Ё », « Ю », « Я » (et юь, яь) dans un mot entièrement en majuscules s'écrivent « YO », « YU », « YA », « YÜ »,
+  // « YÄ » (ils sortaient « Yo », « Yu »… : ŞYoKIŊ, YEVROSOYuZA).
+  translation = translation.replace(/(?<![\p{L}\p{M}])[\p{L}\p{M}]+(?![\p{L}\p{M}])/gu, (w) => {
+    if (!/Y[ouaüä]/.test(w)) return w;
+    const rest = w.replace(/Y[ouaüä]/g, '');
+    if (rest !== rest.toUpperCase() || !/\p{Lu}/u.test(rest)) return w;
+    return w.replace(/Y[ouaüä]/g, (m) => m.toUpperCase());
+  });
 
   console.log("=== FIN TRADUCTION ===");
   return translation;
