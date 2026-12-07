@@ -566,6 +566,18 @@ function translate(text) {
   text = text.replace(' детта ', ' dätta ');
   text = text.replace(' етт', ' yätt');
   text = text.replace(' евлла', ' yövlla');
+  // 0.0c - Verbe « евл- » (евлла, евлира, евлина, евлча…) : « yövl » en tête de mot, après une voyelle ou « ъ » (араевлла,
+  // билгалъевлла), « bövl / dövl / vövl / yövl » après б, д, в, й. Seules les formes verbales sont visées (suite : л, ира, ина,
+  // инч, инер, ича, ичи, ча, чи) : Бахчелиевлер, Севлиево, Мевлана, Евлоев ne changent pas. « къевл » (q̇övl) a sa propre règle.
+  {
+    const END = '(?=[Лл]|[Ии][Рр][Аа]|[Ии][Нн][АаЧч]|[Ии][Нн][Ее][Рр]|[Ии][Чч][АаИи]|[Чч][АаИи])';
+    const lat = (head, v, l) => (l === 'Л' ? (head + 'övl').toUpperCase() : (v ? head.toUpperCase() : head) + 'övl');
+    const CLASS = { 'в': 'v', 'б': 'b', 'д': 'd', 'й': 'y' };
+    text = text.replace(new RegExp('([вбдйВБДЙ])[Ее][Вв]([Лл])' + END, 'g'), (m, c, l) => lat(CLASS[c.toLowerCase()], c !== c.toLowerCase(), l));
+    text = text.replace(new RegExp('(?<=[аоуиэяюАОУИЭЯЮ]|(?<![кК])[ъЪ])[Ее][Вв]([Лл])' + END, 'g'), (m, l) => lat('y', false, l));
+    text = text.replace(new RegExp('(?<![\\p{L}\\u04C0])([Ее])[Вв]([Лл])' + END, 'gu'), (m, e, l) => lat('y', e === 'Е', l));
+  }
+
   // 0.0a - « ен » dans un nom espagnol écrit en cyrillique (Каса ен Зона Федерал, Лома де ен Медио, Кристо ен эль Камино) :
   // « en ». Reconnu quand un mot à majuscule le suit après un mot à majuscule (ou « де »), ou quand « эль, ла, лас, лос » le suit
   // après un mot à majuscule. Le « ен » tchétchène entre deux mots ordinaires (ен кхел, ен меттиг) n'est pas concerné.

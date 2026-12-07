@@ -72,6 +72,13 @@ const eq = (input, expected) => {
 
   eq('нохчаша ен кхел, ткъа суьдхочо ен меттиг', 'noxçaşa yeŋ qel, tq̇a südxoço yeŋ mettig'); eq('а ен ен б', 'a yeŋ yeŋ b'); eq('суьдхочо ен кхел ен меттиг ен а', 'südxoço yeŋ qel yeŋ mettig yeŋ a');
 
+  console.log('== verbe « евл- »');
+  eq('евлла', 'yövlla'); eq('Евлла', 'Yövlla'); eq('ЕВЛЛА', 'YÖVLLA'); eq('Евлира', 'Yövlira'); eq('бевлира', 'bövlira'); eq('Бевлла', 'Bövlla'); eq('вевлла', 'vövlla');
+  eq('йевлла', 'yövlla'); eq('араевлла', 'arayövlla'); eq('билгалъевлла', 'bilgaləyövlla'); eq('къевлина', 'q̇övlina'); eq('йухадевлира', 'yuxadövlira');
+  eq('Мевлана', 'Mevlana'); eq('Севлиево', 'Sevlievo'); eq('Бахчелиевлер', 'Baxçelievler');
+
+  eq('евлча', 'yövlça'); eq('евлчи', 'yövlçi'); eq('евлича', 'yövliça'); eq('хьалаевлчи', 'ẋalayövlçi'); eq('Евлоев', 'Evloev'); eq('Йевлах', 'Yevlax');
+
   console.log('TOTAL : ' + ok + ' OK, ' + ko + ' échec(s)');
   process.exit(ko ? 1 : 0);
 })();
