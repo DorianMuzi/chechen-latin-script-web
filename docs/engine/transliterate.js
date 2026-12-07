@@ -200,8 +200,8 @@ defaultAlphabet['Невзаим'] = 'Nevzaim';
 
 // Mots dont le « н » final dépend du contexte (voir phase 0.2b) : nom propre (majuscule + nom propre) → « n », sinon « ŋ ».
 const NAME_N_WORDS = [
-  'сан', 'бан', 'бен', 'даман', 'мейдан', 'садан', 'юкатан',
-  'мийан', 'гран', 'къучан',
+  'сан', 'бан', 'бен', 'даман', 'мейдан', 'садан',
+  'мийан', 'гран',
 ];
 // Relecture du 2026-12-08 : mots entiers dont le « н » final s'écrit « ŋ » alors que l'heuristique laissait « n » (phase 0.2d).
 const NG_WORDS = [

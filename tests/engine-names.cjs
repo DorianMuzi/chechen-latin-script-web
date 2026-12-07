@@ -106,6 +106,8 @@ const eq = (input, expected) => {
   eq('Хасан', 'Xasan'); eq('ХАСАН', 'XASAN'); eq('хасан', 'xasaŋ'); eq('ХӀасан веара', 'Hasan veara'); eq('ХIасан', 'Hasan');
   eq('Осман веара', 'Osman veara'); eq('Бекхан', 'Beqan'); eq('Султан', 'Sultan'); eq('Эжен', 'Eƶen'); eq('Брайан', 'Brayan');
   eq('Аднан', 'Adnan'); eq('Дурсун', 'Dursun'); eq('Герман', 'German'); eq('Эстебан', 'Esteban');
+  eq('Саран', 'Saran'); eq('САРАН', 'SARAN'); eq('СиахӀ Саран', 'Siah Saran'); eq('Юкатан', 'Yukatan'); eq('Къучан', 'Q̇uçan'); eq('КЪУЧАН', 'Q̇UÇAN');
+  eq('саран', 'saraŋ'); eq('юкатан', 'yukataŋ'); eq('Юкатанан', 'Yukatanaŋ');
   eq('сан', 'saŋ'); eq('температурин', 'temperaturiŋ');
 
   console.log('TOTAL : ' + ok + ' OK, ' + ko + ' échec(s)');
