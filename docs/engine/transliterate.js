@@ -199,7 +199,46 @@ defaultAlphabet['Невзаим'] = 'Nevzaim';
 });
 
 // Mots dont le « н » final dépend du contexte (voir phase 0.2b) : nom propre (majuscule + nom propre) → « n », sinon « ŋ ».
-const NAME_N_WORDS = ['сан', 'бан'];
+const NAME_N_WORDS = [
+  'сан', 'бан', 'бен', 'даман', 'мейдан', 'садан', 'юкатан',
+  'мийан', 'гран', 'къучан',
+];
+// Relecture du 2026-12-08 : mots entiers dont le « н » final s'écrit « ŋ » alors que l'heuristique laissait « n » (phase 0.2d).
+const NG_WORDS = [
+  'йолан', 'мехикон', 'индейн', 'ярославлан', 'эгейн', 'гроднон', 'орёлан', 'керманшахӏан', 'воронежан', 'винницан',
+  'ардабилан', 'тернополан', 'ставрополан', 'марказиан', 'туьринген', 'июлан', 'акмолан', 'пардубицен', 'хӏовмехӏан',
+  'старицан', 'соколан', 'жамбылан', 'себежан', 'дедовичин', 'актобен', 'пуховичин', 'переславлан', 'локнян',
+  'рославлан', 'лихославлан', 'андреаполан', 'удомлян', 'куньян', 'боровичин', 'каргополан', 'софлан', 'ушачин',
+  'бешенковичин', 'футболан', 'руднян', 'устьян', 'кинон', 'дубнон', 'барановичин', 'добричин', 'пучежан', 'оричин',
+  'копылан', 'фатежан', 'шарьян', 'судиславлан',
+];
+// Relecture du 2026-12-08 : « е » initial écrit « ye » (étape 0.0f). Mots entiers, puis débuts de mots.
+const YE_WORDS = [
+  'ева', 'его', 'ед', 'ежи', 'ел', 'ель',
+];
+const YE_PREFIXES = [
+  'евазан', 'евге', 'евдокимово', 'евна', 'евразехь', 'евсеевски', 'евсино', 'евтушенко', 'егиндыколан', 'египет',
+  'егор', 'единая', 'единство', 'едома', 'ежегодник', 'ежовка', 'ежово', 'еина', 'екатерина', 'екатеринбург',
+  'екатеринин', 'екатериновка', 'екатериновски', 'екатеринославка', 'екимово', 'екимовски', 'еккъа', 'екъна', 'елга',
+  'елево', 'елена', 'еленин', 'еленовка', 'еленски', 'елены', 'елесино', 'елец', 'елкино', 'еллера', 'елцкан',
+  'елшанка', 'ельжбецин', 'елькино', 'ельник', 'ельнични', 'ельня', 'ельскан', 'ельтай', 'ельцовка', 'еманжелинскан',
+  'емельяниха', 'емельянован', 'емельяновка', 'емельяново', 'емельяновски', 'емецкан', 'енбек', 'енино', 'енисей',
+  'еннерсдорф', 'енотаевкан', 'епанчино', 'епархин', 'епископ', 'еравнан', 'ердие-чу', 'ереван', 'ерейментаунан',
+  'еремеевка', 'еремеево', 'еремеевски', 'еремейцево', 'еремино', 'еремински', 'еремкино', 'ерескан', 'ерик',
+  'ермаки', 'ермакова', 'ермаковка', 'ермаково', 'ермаковскан', 'ермаковски', 'ермачиха', 'ермекееван', 'ермишан',
+  'ермолаевка', 'ермолаевски', 'ермолино', 'ермолински', 'ермолкино', 'ермолкински', 'ермоловка', 'ермолово',
+  'ермоловс', 'еропкино', 'ерофеево', 'ерсин', 'ерёмино', 'есеник', 'есенице', 'есеновичи', 'есилан', 'есино',
+  'есиплево', 'есипово', 'ескельдинан', 'ескино', 'если', 'естествознания', 'естржаби', 'есть', 'есфанданан',
+  'еськино', 'еткулан', 'ефаново', 'ефимов', 'ефимьево', 'ефремкински', 'ефремов', 'ехира', 'еххачу',
+];
+// Expression pour une liste de mots : palochka tapée de plusieurs façons, ё ou е, accent tonique éventuel.
+function wordListSource(words) {
+  return words.map((w) => Array.from(w).map((c) => (c === 'ӏ' ? '[ӏӀI1l]' : c === 'ё' ? '[ёе]' : c) + '\u0301?').join('')).join('|');
+}
+// Construites une seule fois : translate() est appelée pour chaque morceau de texte d'une page.
+const YE_REGEX = new RegExp('(?<![\\p{L}\\u04C0\\u0301])(?:(?<!-)(?:' + wordListSource(YE_WORDS) + ')(?![\\p{L}\\u04C0-])|(?:' + wordListSource(YE_PREFIXES) + '))', 'giu');
+const NG_REGEX = new RegExp('(?<![\\p{L}\\u04C0])(?:' + wordListSource(NG_WORDS) + ')(?![\\p{L}\\u04C0])', 'giu');
+const NAME_REGEX = new RegExp('(?<![\\p{L}\\u04C0])(' + wordListSource(NAME_N_WORDS) + ')(?![\\p{L}\\u04C0])', 'giu');
 // Noms propres homographes d'un génitif (voir phase 0.2c) : avec une majuscule ils gardent « n », sauf devant un mot en minuscule.
 const PLACE_N_WORDS = ['боран'];
 function isUppercaseLetter(char) {
@@ -566,6 +605,21 @@ function translate(text) {
   text = text.replace(' детта ', ' dätta ');
   text = text.replace(' етт', ' yätt');
   text = text.replace(' евлла', ' yövlla');
+  // 0.0e - Noms « Езер… » (Езеро, Езерсько, Езерце, Езержани…) : « yezer… » (slovène, serbe, tchèque « Jez- », roumain « Iez- »),
+  // mais « ezer… » en Bulgarie (la ligne parle de la Bulgarie) et pour les noms propres à la Bulgarie, à Езериш et Езерани.
+  // Même règle pour « Еленк… » (Еленка : Russie, Biélorussie, Slovénie), sauf le français ЕленкугӀ (Élincourt).
+  text = text.replace(/(?<![\p{L}Ӏ])Е(?:(?:зер|ЗЕР)(?!ов|ОВ|от|ОТ|ч|Ч|ец|ЕЦ|иш|ИШ|ан|АН)|(?:ленк|ЛЕНК)(?!уг|УГ))/gu, (m, offset, whole) => {
+    const around = whole.slice(Math.max(0, offset - 60), offset).split('\n').pop() + whole.slice(offset, offset + 90).split('\n')[0];
+    if (/болгар|болг\./i.test(around)) return m;
+    return m[1] !== m[1].toLowerCase() ? 'Й' + m : 'Йе' + m.slice(1);
+  });
+  // 0.0d -Mots commençant par « ерш » (ерш, Ершиха, Ершово…) « ерино » (Ерино) ou « еса » (еса, есаш, Еса) : « yerş », « yerino », « yesa ». On écrit le « й » en tête avant tout le reste.
+  text = text.replace(/(?<![\p{L}\u04C0])[Ее](?:[Рр](?:[Шш]|[Ии][Нн][Оо])|[Сс][Аа])/gu, (m) => (m[1] !== m[1].toLowerCase() ? 'Й' + m : (m[0] === 'Е' ? 'Йе' + m.slice(1) : 'й' + m)));
+
+  // 0.0f - Mots de la relecture dont le « е » initial s'écrit « ye » (listes YE_WORDS et YE_PREFIXES en tête du fichier).
+  text = text.replace(YE_REGEX,
+    (m) => (m[1] !== m[1].toLowerCase() ? 'Й' + m : (m[0] === 'Е' ? 'Йе' + m.slice(1) : 'й' + m)));
+
   // 0.0c - Verbe « евл- » (евлла, евлира, евлина, евлча…) : « yövl » en tête de mot, après une voyelle ou « ъ » (араевлла,
   // билгалъевлла), « bövl / dövl / vövl / yövl » après б, д, в, й. Seules les formes verbales sont visées (suite : л, ира, ина,
   // инч, инер, ича, ичи, ча, чи) : Бахчелиевлер, Севлиево, Мевлана, Евлоев ne changent pas. « къевл » (q̇övl) a sa propre règle.
@@ -699,8 +753,7 @@ function translate(text) {
   // minuscule : le mot courant, verbe ou nom) le « н » final est FORCÉ en « ŋ » (« Ŋ » si le mot est tout en majuscules).
   // Règle de contexte ; la liste est NAME_N_WORDS (déclarée en tête du fichier).
   {
-    const nameRegex = new RegExp('(?<![\\p{L}\\u04C0])(' + NAME_N_WORDS.join('|') + ')(?![\\p{L}\\u04C0])', 'giu');
-    const nameMatches = [...text.matchAll(nameRegex)].reverse();
+    const nameMatches = [...text.matchAll(NAME_REGEX)].reverse();
     for (const match of nameMatches) {
       const found = match[0];
       const end = match.index + found.length;
@@ -717,6 +770,9 @@ function translate(text) {
       }
     }
   }
+  // 0.2d - Mots entiers de NG_WORDS : « н » final forcé en « ŋ » (« Ŋ » si le mot est tout en majuscules).
+  text = text.replace(NG_REGEX,
+    (m) => m.slice(0, -1) + (m === m.toUpperCase() ? 'Ŋ' : 'ŋ'));
   // 0.2c - Nom propre homographe d'un génitif : « Боран » (le village, la personne : « Boran ») et « Боран гӀалин » (génitif de
   // « Бор » : « Boraŋ »). Avec une MAJUSCULE le mot garde son « n », sauf quand un mot en MINUSCULE le suit (гӀалин, кӀошт,
   // йуьртан) ; tout en majuscules devant un autre mot, rien ne change. En minuscule : rien ne change. Liste : PLACE_N_WORDS.

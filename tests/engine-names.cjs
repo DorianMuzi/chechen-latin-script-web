@@ -79,6 +79,35 @@ const eq = (input, expected) => {
 
   eq('евлча', 'yövlça'); eq('евлчи', 'yövlçi'); eq('евлича', 'yövliça'); eq('хьалаевлчи', 'ẋalayövlçi'); eq('Евлоев', 'Evloev'); eq('Йевлах', 'Yevlax');
 
+  eq('ершиха', 'yerşixa'); eq('Ершиха', 'Yerşixa'); eq('ЕРШИХА', 'YERŞIXA'); eq('Ершово', 'Yerşovo'); eq('ерш', 'yerş'); eq('ЕРШЕВИЧИ', 'YERŞEVIÇI'); eq('йерш', 'yerş'); eq('Першиха', 'Perşixa');
+
+  eq('Ерино', 'Yerino'); eq('ерино', 'yerino'); eq('ЕРИНО', 'YERINO'); eq('КIерино', 'K̇erino'); eq('Ершиха', 'Yerşixa');
+
+  eq('еса', 'yesa'); eq('Еса', 'Yesa'); eq('ЕСА', 'YESA'); eq('есаш', 'yesaş'); eq('есалла', 'yesalla'); eq('Iеса', 'Jesa'); eq('омранна Iеса', 'omranna jesa');
+
+  eq('Езеро — Словенин йукъараллера эвла.', 'Yezero — Sloveniŋ yuq̇arallera övla.');
+  eq('Езеро ( ) — Сербин Златибор гуонан', 'Yezero ( ) — Serbiŋ Zlatibor guonaŋ');
+  eq('Езеро ( ) — Болгарин Сливенан областера эвла.', 'Ezero ( ) — Bolgariŋ Slivenaŋ oblastera övla.');
+  eq('Езеро (Болгари)', 'Ezero (Bolgari)'); eq('Езеро (Болгари)\nЕзеро (Брезовиця)', 'Ezero (Bolgari)\nYezero (Brezovicya)');
+  eq('Езеро', 'Yezero'); eq('ЕЗЕРО', 'YEZERO'); eq('Горене Езеро', 'Gorene Yezero'); eq('Езерсько', 'Yezersko');
+  eq('Езерово', 'Ezerovo'); eq('Езерото', 'Ezeroto'); eq('Езерче', 'Ezerçe'); eq('Езерец', 'Ezerec'); eq('Езериш', 'Ezeriş'); eq('Болгарера Езеран', 'Bolgarera Ezeraŋ');
+
+  eq('Еленка', 'Yelenka'); eq('ЕЛЕНКА', 'YELENKA'); eq('Еленк', 'Yelenk');
+  eq('Еленка ( ) — Болгарин Смолянан областера эвла.', 'Elenka ( ) — Bolgariŋ Smolyanaŋ oblastera övla.');
+  eq('Еленка ( ) — Беларусин Минскан областан', 'Yelenka ( ) — Belarusiŋ Minskaŋ oblastaŋ'); eq('Еленка (Болгари)', 'Elenka (Bolgari)');
+
+  // relecture du 2026-12-08
+  eq('Екатеринбург', 'Yekaterinburg'); eq('ЕКАТЕРИНБУРГ', 'YEKATERINBURG'); eq('Елена', 'Yelena'); eq('Еленин', 'Yeleniŋ'); eq('Ереван', 'Yerevaŋ');
+  eq('ель', 'yel'); eq('Ель-Ранчо', 'El-Ranço'); eq('Ебрахӏимабад', 'Ebrahimabad'); eq('Ев', 'Ev');
+  eq('хан', 'xan'); eq('Хан', 'Xan'); eq('капитан', 'kapitan'); eq('Мичиган', 'Miçigan'); eq('РАН', 'RAN');
+  eq('футболан', 'futbolaŋ'); eq('Ярославлан', 'Yaroslavlaŋ'); eq('ИЮЛАН', 'IYULAŊ'); eq('кинон', 'kinoŋ'); eq('КерманшахӀан', 'Kermanşahaŋ');
+  eq('бен', 'beŋ'); eq('Бен Гурион', 'Ben Gurion'); eq('Хасан Исраилов', 'Xasan Israilov'); eq('Хасан веара', 'Xasan veara'); eq('Султан-Мурад', 'Sultan-Murad');
+  // prénoms : « n » dès la majuscule ; en minuscule « хасан » (génitif de « хас ») garde « ŋ »
+  eq('Хасан', 'Xasan'); eq('ХАСАН', 'XASAN'); eq('хасан', 'xasaŋ'); eq('ХӀасан веара', 'Hasan veara'); eq('ХIасан', 'Hasan');
+  eq('Осман веара', 'Osman veara'); eq('Бекхан', 'Beqan'); eq('Султан', 'Sultan'); eq('Эжен', 'Eƶen'); eq('Брайан', 'Brayan');
+  eq('Аднан', 'Adnan'); eq('Дурсун', 'Dursun'); eq('Герман', 'German'); eq('Эстебан', 'Esteban');
+  eq('сан', 'saŋ'); eq('температурин', 'temperaturiŋ');
+
   console.log('TOTAL : ' + ok + ' OK, ' + ko + ' échec(s)');
   process.exit(ko ? 1 : 0);
 })();
