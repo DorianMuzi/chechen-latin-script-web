@@ -81,6 +81,7 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
 
     L('== 3. Interface : latin → cyrillique, résultat en direct');
     await click(s, '#btnSwap'); await sleep(400);
+    ck('sous-titre : « 1992 » reste à côté de Latin', (await ev(s, "document.getElementById('sub').textContent")) === 'Latin · 1992 → Cyrillic', await ev(s, "document.getElementById('sub').textContent"));
     await click(s, '.kb-dock'); await sleep(300);   // ici on teste les touches dans la page ; la fenêtre flottante : keyboard.cjs
     ck('champ vide, touches ouvertes : cadre vide, boutons grisés', (await rev(s)) === '' && (await ev(s, "!document.getElementById('alphaKeys').offsetParent || (document.getElementById('outBlock').getBoundingClientRect().height>40 && document.getElementById('btnCopy').disabled)")) === true);
     await lat(s, 'Noxçiyŋ mott');

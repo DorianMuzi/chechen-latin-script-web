@@ -874,7 +874,8 @@
 
   function applyDirection() {
     var t = T[state.lang] || T[DEFAULT_LANGUAGE], lc = state.dir === 'lc';
-    el.sub.textContent = lc ? t.lat + ' → ' + t.cyr + ' · 1992' : t.sub;
+    // « 1992 » désigne l'alphabet latin : il reste à côté de lui. En arabe (droite à gauche), la flèche pointe à gauche.
+    el.sub.textContent = lc ? t.lat + ' · 1992 ' + (state.lang === 'ar' ? '←' : '→') + ' ' + t.cyr : t.sub;
     el.lblCyr.textContent = lc ? t.lat : t.cyr;
     el.lblLat.textContent = lc ? t.cyr : t.lat;
     el.input.placeholder = lc ? t.alphaPh : t.ph;
