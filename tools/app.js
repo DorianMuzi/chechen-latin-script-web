@@ -14,7 +14,7 @@
   var WEB_VERSION = window.CLS_ENGINE_VERSION || '1.0.0';
   var DEFAULT_LANGUAGE = 'ce';
   var EXAMPLE_TEXT = 'Нохчийн мотт — 1992 шарахь латинан абат.';
-  var LS = { lang: 'cls_lang', draft: 'cls_draft', alpha: 'cls_alpha_open' };
+  var LS = { lang: 'cls_lang', draft: 'cls_draft', alpha: 'cls_alpha_open', kb: 'cls_kb_window'};
 
   // Phrase de confidentialité de la version web (propre au site, absente de l'extension).
   // ce : PROVISOIRE (anglais) en attendant la formulation tchétchène.
@@ -161,6 +161,7 @@
     el.lblCopy.textContent = t.copy;
     el.input.placeholder = t.ph;
     el.lblAlpha.textContent = t.alpha;
+    kbLabels();
     el.alphaShift.title = t.alphaShift;
     el.alphaShift.setAttribute('aria-label', t.alphaShift);
     el.btnClear.title = t.alphaClear;
@@ -285,7 +286,7 @@
   // ---------- Convertisseur ----------
   function showOut(show) {
     // Touches ouvertes : le cadre reste affiché même vide, sinon elles descendent sous le doigt à la première lettre
-    var on = show || (state.dir === 'lc' && !el.alphaBody.hidden);
+    var on = show || (state.dir === 'lc' && !el.alphaBody.hidden && !kbFloating());   // en fenêtre, les touches ne bougent pas
     [el.btnReport, el.btnShare, el.btnCopy].forEach(function (b) { if (b) b.disabled = !show; });
     // le menu de partage déborde du bloc : tant que le résultat est affiché, rien n'est rogné (replié : masqué comme avant)
     el.outBlock.style.overflow = on ? 'visible' : 'hidden';
@@ -491,6 +492,133 @@
     if (persist) lsSet(LS.alpha, open ? '1' : '0');
     document.body.classList.toggle('keys-open', !!open);
     showOut(!!el.input.value.trim());
+    kbPlace();
+  }
+
+  // ---------- Clavier latin en fenêtre flottante (ordinateur) ----------
+  // Page assez large et souris : les touches s'ouvrent dans une petite fenêtre qu'on peut déplacer, fermer ou replacer
+  // sous le résultat. Sinon (téléphone, fenêtre étroite, ou clavier « replacé ») elles restent sous le résultat.
+  // Libellés : détacher, replacer, fermer. Tchétchène : anglais PROVISOIRE en attendant le texte de l'auteur.
+  var KB_LABEL = {
+    en: ['Detach the keyboard', 'Put it back below the result', 'Close the keyboard'],
+    fr: ['Détacher le clavier', 'Replacer sous le résultat', 'Fermer le clavier'],
+    ru: ['Открепить клавиатуру', 'Вернуть под результат', 'Закрыть клавиатуру'],
+    de: ['Tastatur lösen', 'Wieder unter das Ergebnis', 'Tastatur schließen'],
+    tr: ['Klavyeyi ayır', 'Sonucun altına geri koy', 'Klavyeyi kapat'],
+    es: ['Separar el teclado', 'Volver a ponerlo bajo el resultado', 'Cerrar el teclado'],
+    ar: ['فصل لوحة المفاتيح', 'إعادتها أسفل النتيجة', 'إغلاق لوحة المفاتيح']
+  };
+  // Icône choisie par l'auteur : cadre, flèche, petit rectangle plein ; flèche inversée pour le retour dans la page
+  var KB_ICON = '<svg class="kb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 19H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v3.5M7.5 8.5l5 5M12.5 8.8v4.7H7.8"/><rect x="12.5" y="14.5" width="10" height="6.5" rx="1.8"/></svg>';
+  var KB_ICON_BACK = KB_ICON.replace('M7.5 8.5l5 5M12.5 8.8v4.7H7.8', 'M12.5 13.5l-5-5M7.5 13.2V8.5h4.7');
+  var KB_MEDIA = window.matchMedia('(min-width: 900px) and (pointer: fine)');
+  var kb = null;   // { pref, home, bar, title, dock, close, detach, drag }
+
+  function kbFloating() { return !!kb && KB_MEDIA.matches && !kb.pref.docked; }
+  function kbSave() { lsSet(LS.kb, JSON.stringify(kb.pref)); }
+
+  function kbButton(cls, html) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'kb-btn ' + cls; b.innerHTML = html;
+    return b;
+  }
+
+  function kbLabels() {
+    if (!kb) return;
+    var l = KB_LABEL[state.lang] || KB_LABEL.en;
+    [kb.detach, kb.dock, kb.close].forEach(function (b, i) { b.title = l[i]; b.setAttribute('aria-label', l[i]); });
+    kb.title.textContent = el.lblAlpha.textContent;
+  }
+
+  function kbPut(x, y) {
+    var w = el.alphaBody.offsetWidth, h = el.alphaBody.offsetHeight;
+    x = Math.min(Math.max(6, x), Math.max(6, document.documentElement.clientWidth - w - 6));
+    y = Math.min(Math.max(6, y), Math.max(6, window.innerHeight - h - 6));
+    el.alphaBody.style.left = x + 'px';
+    el.alphaBody.style.top = y + 'px';
+    return { x: x, y: y };
+  }
+
+  // Sans position choisie : à droite de la carte s'il y a la place, sinon en bas à droite
+  function kbPlace() {
+    if (!kbFloating() || el.alphaBody.hidden || kb.drag) return;
+    if (typeof kb.pref.x === 'number' && typeof kb.pref.y === 'number') { kbPut(kb.pref.x, kb.pref.y); return; }
+    var w = el.alphaBody.offsetWidth, W = document.documentElement.clientWidth, c = el.cardTranscriber.getBoundingClientRect();
+    if (W - c.right >= w + 22) kbPut(c.right + 14, c.top);
+    else kbPut(W - w - 14, window.innerHeight);
+  }
+
+  function kbApply() {
+    var floating = kbFloating(), body = el.alphaBody;
+    if (floating) {
+      if (body.parentNode !== document.body) document.body.appendChild(body);
+      body.setAttribute('role', 'dialog');
+      body.setAttribute('aria-labelledby', kb.title.id);
+    } else {
+      if (body.parentNode !== kb.home) kb.home.appendChild(body);
+      body.style.left = body.style.top = '';
+      body.removeAttribute('role');
+      body.removeAttribute('aria-labelledby');
+    }
+    body.classList.toggle('flot', floating);
+    kb.home.classList.toggle('kb-window', floating);
+    kb.detach.hidden = floating || !KB_MEDIA.matches;
+    showOut(!!el.input.value.trim());
+    kbPlace();
+  }
+
+  function initKeyboard() {
+    kb = { pref: { docked: false, x: null, y: null }, home: el.alphaToggle.parentNode, drag: null };
+    try {
+      var saved = JSON.parse(lsGet(LS.kb) || '{}');
+      kb.pref.docked = !!saved.docked;
+      if (typeof saved.x === 'number' && typeof saved.y === 'number') { kb.pref.x = saved.x; kb.pref.y = saved.y; }
+    } catch (e) { /* préférence illisible : valeurs par défaut */ }
+
+    kb.bar = document.createElement('div'); kb.bar.className = 'kb-bar';
+    kb.title = document.createElement('span'); kb.title.className = 'kb-title'; kb.title.id = 'kbTitle';
+    kb.dock = kbButton('kb-dock', KB_ICON_BACK);
+    kb.close = kbButton('kb-close', '✕');
+    kb.bar.appendChild(kb.title); kb.bar.appendChild(kb.dock); kb.bar.appendChild(kb.close);
+    el.alphaBody.insertBefore(kb.bar, el.alphaBody.firstChild);
+    kb.detach = kbButton('kb-detach', KB_ICON);
+    el.alphaCopy.parentNode.insertBefore(kb.detach, el.alphaCopy);
+    // Sur la barre « Lettres latines », l'icône remplace le chevron quand le clavier s'ouvre en fenêtre
+    el.alphaToggle.insertAdjacentHTML('beforeend', KB_ICON.replace('kb-ico', 'kb-ico kb-chev'));
+
+    function shut() { setAlphaOpen(false, true); el.input.focus(); }
+    kb.close.addEventListener('click', shut);
+    el.alphaBody.addEventListener('keydown', function (e) { if (e.key === 'Escape' && kbFloating()) shut(); });
+    kb.dock.addEventListener('click', function () { kb.pref.docked = true; kbSave(); kbApply(); });
+    kb.detach.addEventListener('click', function () { kb.pref.docked = false; kbSave(); kbApply(); });
+    kb.bar.addEventListener('dblclick', function (e) {
+      if (!e.target.closest('button')) { kb.pref.x = kb.pref.y = null; kbSave(); kbPlace(); }
+    });
+    kb.bar.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      var r = el.alphaBody.getBoundingClientRect();
+      kb.drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      kb.bar.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    kb.bar.addEventListener('pointermove', function (e) {
+      if (!kb.drag) return;
+      var p = kbPut(e.clientX - kb.drag.dx, e.clientY - kb.drag.dy);
+      kb.drag.x = p.x; kb.drag.y = p.y;
+    });
+    function drop() {
+      if (kb.drag && typeof kb.drag.x === 'number') { kb.pref.x = kb.drag.x; kb.pref.y = kb.drag.y; kbSave(); }
+      kb.drag = null;
+    }
+    kb.bar.addEventListener('pointerup', drop);
+    kb.bar.addEventListener('pointercancel', drop);
+
+    // seulement au passage d'un mode à l'autre : sur téléphone, « resize » se déclenche rien qu'en faisant défiler
+    if (KB_MEDIA.addEventListener) KB_MEDIA.addEventListener('change', kbApply);
+    window.addEventListener('resize', kbPlace);
+    // La page change de hauteur (barre de défilement qui apparaît) : recaler pour rester entièrement visible
+    if (window.ResizeObserver) new ResizeObserver(function () { kbPlace(); }).observe(document.body);
+    kbApply();
   }
 
   // ---------- Partage (2.7) ----------
@@ -770,6 +898,7 @@
 
     buildAlphabet();
     state.dir = lsGet(DIR_KEY) === 'lc' && window.CLS_REV ? 'lc' : 'cl';
+    initKeyboard();
     applyLanguage(pickInitialLang());
     initLangMenu();
     initShare();
@@ -784,10 +913,17 @@
     el.btnReportProblem.addEventListener('click', function () { openFeedback('', ''); });
     window.addEventListener('resize', autoResize);
 
-    el.alphaToggle.addEventListener('click', function () {
-      if (state.dir === 'lc') { setAlphaOpen(el.alphaBody.hidden, true); return; }
-      swapDirection();                                          // en cyrillique → latin : passer en latin et ouvrir les touches
-      if (state.dir === 'lc') setAlphaOpen(true, true);
+    el.alphaToggle.addEventListener('click', function (e) {
+      if (state.dir === 'lc') setAlphaOpen(el.alphaBody.hidden, true);
+      else {
+        swapDirection();                                        // en cyrillique → latin : passer en latin et ouvrir les touches
+        if (state.dir === 'lc') setAlphaOpen(true, true);
+      }
+      // ouvert au clavier en fenêtre flottante (en fin de page) : on y amène le focus
+      if (e.detail === 0 && kbFloating() && !el.alphaBody.hidden) {
+        var key = el.alphaKeys.querySelector('.alpha-key[tabindex="0"]');
+        if (key) key.focus();
+      }
     });
     el.alphaKeys.addEventListener('mousedown', function (e) { if (e.target.closest('.alpha-key')) e.preventDefault(); });
     el.alphaKeys.addEventListener('click', onAlphaKeyClick);

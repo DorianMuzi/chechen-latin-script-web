@@ -1,0 +1,61 @@
+// Clavier latin flottant (ordinateur) : ouverture, saisie, déplacement, fermeture, replacer / détacher, petits écrans.
+const fs = require('fs'), path = require('path');
+const { launch, sleep } = require('./cdp-client.cjs');
+const { start } = require('./serve.cjs');
+let ok = 0, ko = 0; const ck = (n, c, d) => { if (c) { ok++; console.log('  OK    ' + n); } else { ko++; console.log('  ECHEC ' + n + (d !== undefined ? ' : ' + JSON.stringify(d) : '')); } };
+(async () => {
+  const server = await start(8128);
+  const c = await launch(9338, []); const br = c.br; const errors = [];
+  br.on((m) => { if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); });
+  try {
+    const t = await br.send('Target.createTarget', { url: 'about:blank' });
+    const s = (await br.send('Target.attachToTarget', { targetId: t.targetId, flatten: true })).sessionId;
+    await br.send('Page.enable', {}, s); await br.send('Runtime.enable', {}, s);
+    await br.send('Target.activateTarget', { targetId: t.targetId });
+    const size = (w, h, mobile = false) => br.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile }, s);
+    const ev = async (e) => (await br.send('Runtime.evaluate', { expression: e, returnByValue: true }, s)).result.value;
+    const open = async () => { await br.send('Page.navigate', { url: 'about:blank' }, s); await sleep(150); await br.send('Page.navigate', { url: 'http://localhost:8128/' }, s); await sleep(2200); };
+    const mouse = (type, x, y) => br.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 }, s);
+    const click = async (sel) => { const p = await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect();return r.width?{x:r.left+r.width/2,y:r.top+r.height/2}:null})()`); if (!p) throw new Error('invisible : ' + sel); await mouse('mousePressed', p.x, p.y); await mouse('mouseReleased', p.x, p.y); await sleep(500); };
+    const st = () => ev("(()=>{const b=document.getElementById('alphaBody'),r=b.getBoundingClientRect(),c=document.getElementById('cardTranscriber').getBoundingClientRect();return {open:!b.hidden&&r.height>0,flot:b.classList.contains('flot'),x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height),cardR:Math.round(c.right),W:document.documentElement.clientWidth,H:innerHeight,v:document.getElementById('input').value,sw:document.documentElement.scrollWidth}})()");
+    const inside = (a) => a.x >= 0 && a.y >= 0 && a.x + a.w <= a.W && a.y + a.h <= a.H;
+    await size(1366, 720); await open(); await ev('localStorage.clear()'); await open();
+    await click('#alphaToggle'); let a = await st();
+    ck('PC : « Lettres latines » passe en latin et ouvre la fenêtre flottante', a.open && a.flot && inside(a), a);
+    ck('elle est à côté de la carte, sans la couvrir', a.x >= a.cardR, a);
+    await ev("(()=>{const i=document.getElementById('input');i.value='mo';i.dispatchEvent(new Event('input',{bubbles:true}));i.focus();i.setSelectionRange(1,1)})()"); await click('#alphaBody .alpha-key'); a = await st();
+    ck('une touche s’insère au curseur, la saisie garde le focus', a.v === 'mäo' && (await ev('document.activeElement.id')) === 'input', a);
+    const shot = async (n) => { const r = await br.send('Page.captureScreenshot', { format: 'png' }, s); fs.writeFileSync(path.join(__dirname, n), Buffer.from(r.data, 'base64')); };
+    await shot('keyboard-pc.png');
+    const bx = a.x + 80, by = a.y + 16;
+    await mouse('mousePressed', bx, by); await mouse('mouseMoved', bx - 300, by + 60); await mouse('mouseReleased', bx - 300, by + 60); await sleep(300);
+    let b = await st(); ck('on peut la déplacer', Math.abs(b.x - (a.x - 300)) <= 2 && inside(b), { avant: a, apres: b });
+    await mouse('mousePressed', b.x + 80, b.y + 16); await mouse('mouseMoved', 3000, 3000); await mouse('mouseReleased', 3000, 3000); await sleep(300);
+    a = await st(); ck('elle ne sort pas de l’écran', inside(a), a);
+    await click('.kb-close'); ck('✕ la ferme', !(await st()).open);
+    await click('#alphaToggle'); b = await st(); ck('rouverte au même endroit', b.open && b.x === a.x && b.y === a.y, { a, b });
+    await click('.kb-dock'); a = await st(); ck('⤓ la replace sous le résultat', a.open && !a.flot && a.x < a.cardR, a);
+    const vis = (q) => ev(`(()=>{const e=document.querySelector('${q}');return !!e&&e.getBoundingClientRect().width>0})()`);
+    ck('replacé : icône sur le bouton « détacher », chevron sur la barre', (await vis('.kb-detach svg')) && (await vis('.alpha-toggle .alpha-chev')) && !(await vis('.kb-chev')));
+    await ev("document.querySelector('.kb-detach').scrollIntoView({block:'center'})"); await sleep(300); await shot('keyboard-docked.png');
+    await open(); a = await st(); ck('le choix est retenu après rechargement', a.open && !a.flot, a);
+    await click('.kb-detach'); a = await st(); ck('⧉ la détache de nouveau', a.open && a.flot && inside(a), a);
+    ck('flottant : l’icône remplace le chevron sur « Lettres latines »', (await vis('.kb-chev')) && !(await vis('.alpha-toggle .alpha-chev')) && !(await vis('.kb-detach')));
+    await click('#btnSwap'); ck('inverser vers cyrillique → latin la cache', !(await st()).open);
+    await click('#btnSwap'); a = await st(); ck('retour en latin : elle revient', a.open && a.flot, a);
+    const front = async (menu) => ev(`(()=>{const m=document.querySelector('${menu}');if(!m||m.hidden)return null;const r=m.getBoundingClientRect(),b=document.getElementById('alphaBody');const br=b.getBoundingClientRect();b.style.left=Math.max(6,r.left)+'px';b.style.top=Math.max(6,r.top)+'px';const h=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(20,r.height/2));return !!h&&m.contains(h)})()`);
+    await click('#btnShare'); ck('le menu « Partager » passe devant le clavier', (await front('#shareMenu')) === true);
+    await click('#btnShare'); await click('#langBtn'); ck('le menu des langues aussi', (await front('#langMenu')) === true);
+    await ev("document.querySelector('.lang-item[data-lang=\\\"ar\\\"]').click()"); await sleep(500); a = await st(); ck('arabe : clavier entièrement visible', a.open && a.flot && inside(a), a);
+    await ev("document.querySelector('.lang-item[data-lang=\\\"fr\\\"]').click()"); await sleep(300);
+    await size(800, 700); await sleep(500); a = await st(); ck('fenêtre étroite (800) : les touches reviennent sous le résultat', a.open && !a.flot, a);
+    await size(1000, 600); await ev("localStorage.removeItem('cls_kb_window')"); await open(); a = await st();
+    ck('écran moyen (1000×600) : flottante et entièrement visible', a.open && a.flot && a.y >= 0 && a.x + a.w <= a.W && a.y + a.h <= a.H, a);
+    await shot('keyboard-medium.png');
+    await br.send('Emulation.setTouchEmulationEnabled', { enabled: true }, s);
+    await size(375, 740, true); await open(); a = await st(); ck('téléphone : pas de fenêtre flottante, pas de débordement', !a.flot && a.sw <= 375, a);
+    ck('aucune exception', errors.length === 0, errors.slice(0, 3));
+    await ev('localStorage.clear()');
+  } catch (e) { ko++; console.log('  ECHEC exception : ' + e.message); }
+  finally { console.log(`TOTAL : ${ok} OK, ${ko} échec(s)`); await c.close(); server.close(); process.exit(ko ? 1 : 0); }
+})().catch((e) => { console.error(e); process.exit(1); });
