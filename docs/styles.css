@@ -1020,8 +1020,9 @@ body.web textarea#input, body.web #output { font: 400 20px/1.55 'Noto Sans', san
 body.web textarea#input::placeholder { font-weight: 400; }
 @media (max-width: 480px) { body.web textarea#input, body.web #output { font-size: 19px; } }
 body.web #output { overflow-wrap: anywhere; }
+body.web.keys-open #output { min-height: calc(3.1em + 4px); }   /* deux lignes réservées : les touches bougent moins */
+body.web .out-panel .btn-copy:disabled { opacity: .45; cursor: default; }
 body.web .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-body.web .dir-lc .alpha-block { margin-top: 12px; }
 
 /* « Effacer » et « Inverser le sens », en haut de la carte */
 .head-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }

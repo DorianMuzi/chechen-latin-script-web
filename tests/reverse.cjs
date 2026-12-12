@@ -81,10 +81,10 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
 
     L('== 3. Interface : latin → cyrillique, résultat en direct');
     await click(s, '#btnSwap'); await sleep(400);
-    ck('rien n\'est affiché tant que le champ est vide', (await rev(s)) === '' && (await ev(s, "document.getElementById('outBlock').getBoundingClientRect().height")) === 0);
+    ck('champ vide, touches ouvertes : cadre vide, boutons grisés', (await rev(s)) === '' && (await ev(s, "!document.getElementById('alphaKeys').offsetParent || (document.getElementById('outBlock').getBoundingClientRect().height>40 && document.getElementById('btnCopy').disabled)")) === true);
     await lat(s, 'Noxçiyŋ mott');
     ck('le résultat cyrillique apparaît dès la saisie', (await rev(s)) === 'Нохчийн мотт' && (await ev(s, "document.getElementById('outBlock').getBoundingClientRect().height")) > 40, await rev(s));
-    ck('le résultat est placé SOUS les touches (le clavier ne bouge pas quand il apparaît)', (await ev(s, "(()=>{const b=document.getElementById('outBlock').getBoundingClientRect();const k=document.getElementById('alphaKeys').getBoundingClientRect();return b.top>=k.bottom-1})()")) === true);
+    ck('le résultat est placé AU-DESSUS des touches, sous la saisie', (await ev(s, "(()=>{const b=document.getElementById('outBlock').getBoundingClientRect();const k=document.getElementById('alphaKeys').getBoundingClientRect();return b.bottom<=k.top+1})()")) === true);
     { await lat(s, ''); const y0 = await ev(s, "Math.round(document.getElementById('alphaKeys').getBoundingClientRect().top+scrollY)"); await lat(s, 'Noxçiyŋ mott'); const y1 = await ev(s, "Math.round(document.getElementById('alphaKeys').getBoundingClientRect().top+scrollY)");
       ck('les touches restent au même endroit quand le résultat apparaît', y0 === y1, y0 + ' → ' + y1); }
     await lat(s, 'Noxçiyŋ mottaş');

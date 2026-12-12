@@ -284,12 +284,15 @@
 
   // ---------- Convertisseur ----------
   function showOut(show) {
+    // Touches ouvertes : le cadre reste affiché même vide, sinon elles descendent sous le doigt à la première lettre
+    var on = show || (state.dir === 'lc' && !el.alphaBody.hidden);
+    [el.btnReport, el.btnShare, el.btnCopy].forEach(function (b) { if (b) b.disabled = !show; });
     // le menu de partage déborde du bloc : tant que le résultat est affiché, rien n'est rogné (replié : masqué comme avant)
-    el.outBlock.style.overflow = show ? 'visible' : 'hidden';
+    el.outBlock.style.overflow = on ? 'visible' : 'hidden';
     if (!show) closeShareMenu(false);
-    el.outBlock.style.maxHeight = show ? '100000px' : '0';
-    el.outBlock.style.opacity = show ? '1' : '0';
-    el.outBlock.style.marginTop = show ? '14px' : '0';
+    el.outBlock.style.maxHeight = on ? '100000px' : '0';
+    el.outBlock.style.opacity = on ? '1' : '0';
+    el.outBlock.style.marginTop = on ? '14px' : '0';
   }
 
   function autoResize() {
@@ -486,6 +489,8 @@
     el.alphaBody.hidden = !open;
     el.alphaToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (persist) lsSet(LS.alpha, open ? '1' : '0');
+    document.body.classList.toggle('keys-open', !!open);
+    showOut(!!el.input.value.trim());
   }
 
   // ---------- Partage (2.7) ----------
@@ -667,10 +672,7 @@
     var name = SWAP_LABEL[state.lang] || SWAP_LABEL.en;
     el.lblSwap.textContent = name;
     el.btnSwap.title = name;
-    el.cardTranscriber.classList.toggle('dir-lc', lc);
-    // « Lettres latines » : toujours là. En latin, sous la saisie avec les touches ; en cyrillique, sous le résultat et replié
-    var block = el.alphaToggle.parentNode;
-    el.cardTranscriber.insertBefore(block, lc ? el.outBlock : el.outBlock.nextSibling);
+    // « Lettres latines » : toujours sous le résultat ; repliées en cyrillique
     var saved = lsGet(LS.alpha);
     setAlphaOpen(lc && (saved === null ? window.innerWidth >= 700 : saved === '1'), false);
   }
