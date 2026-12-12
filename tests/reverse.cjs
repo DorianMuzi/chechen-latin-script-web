@@ -35,8 +35,8 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     const ev = (s, expr) => Promise.race([br.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, s).then((r) => r.result.exceptionDetails ? 'EXC ' + JSON.stringify(r.result.exceptionDetails.exception && r.result.exceptionDetails.exception.description) : r.result.value), sleep(9000).then(() => 'TIMEOUT')]);
     const mouse = async (s, x, y) => { for (const type of ['mousePressed', 'mouseReleased']) await br.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }, s); await sleep(250); };
     const click = async (s, sel) => { const r = await ev(s, `(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`); if (!r || r === 'TIMEOUT') throw new Error('introuvable ' + sel); await mouse(s, r.x, r.y); };
-    const lat = async (s, text) => { await ev(s, `(()=>{const i=document.getElementById('latInput');i.value=${JSON.stringify(text)};i.dispatchEvent(new Event('input',{bubbles:true}));})()`); await sleep(400); };
-    const rev = (s) => ev(s, "document.getElementById('revOut').textContent");
+    const lat = async (s, text) => { await ev(s, `(()=>{const i=document.getElementById('input');i.value=${JSON.stringify(text)};i.dispatchEvent(new Event('input',{bubbles:true}));})()`); await sleep(400); };
+    const rev = (s) => ev(s, "document.getElementById('output').textContent");
     const U = (s) => s.replace(/\\u([0-9a-f]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
 
     L('== 1. Règles du convertisseur (reverse.js dans la page)');
@@ -79,28 +79,29 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     ck('mot irrégulier : « vövza » → вевза (le moteur écrit « ev » → « öv »)', (await conv('vövza')) === 'вевза');
     ck('mot irrégulier avec majuscule initiale : « Nörd » → Нерд', (await conv('Nörd')) === 'Нерд');
 
-    L('== 3. Interface : résultat en direct sous « Lettres latines »');
-    ck('rien n\'est affiché tant que le champ est vide', (await ev(s, "document.getElementById('revBlock').hidden")) === true);
+    L('== 3. Interface : latin → cyrillique, résultat en direct');
+    await click(s, '#btnSwap'); await sleep(400);
+    ck('rien n\'est affiché tant que le champ est vide', (await rev(s)) === '' && (await ev(s, "document.getElementById('outBlock').getBoundingClientRect().height")) === 0);
     await lat(s, 'Noxçiyŋ mott');
-    ck('le résultat cyrillique apparaît dès la saisie', (await rev(s)) === 'Нохчийн мотт' && (await ev(s, "document.getElementById('revBlock').hidden")) === false, await rev(s));
-    ck('le résultat est placé SOUS les touches (le clavier ne bouge pas quand il apparaît)', (await ev(s, "(()=>{const b=document.getElementById('revBlock').getBoundingClientRect();const k=document.getElementById('alphaKeys').getBoundingClientRect();return b.top>=k.bottom-1})()")) === true);
+    ck('le résultat cyrillique apparaît dès la saisie', (await rev(s)) === 'Нохчийн мотт' && (await ev(s, "document.getElementById('outBlock').getBoundingClientRect().height")) > 40, await rev(s));
+    ck('le résultat est placé SOUS les touches (le clavier ne bouge pas quand il apparaît)', (await ev(s, "(()=>{const b=document.getElementById('outBlock').getBoundingClientRect();const k=document.getElementById('alphaKeys').getBoundingClientRect();return b.top>=k.bottom-1})()")) === true);
     { await lat(s, ''); const y0 = await ev(s, "Math.round(document.getElementById('alphaKeys').getBoundingClientRect().top+scrollY)"); await lat(s, 'Noxçiyŋ mott'); const y1 = await ev(s, "Math.round(document.getElementById('alphaKeys').getBoundingClientRect().top+scrollY)");
       ck('les touches restent au même endroit quand le résultat apparaît', y0 === y1, y0 + ' → ' + y1); }
     await lat(s, 'Noxçiyŋ mottaş');
     ck('il suit la saisie', (await rev(s)).startsWith('Нохчийн мотт'), await rev(s));
     await click(s, '[data-idx="0"]');   // une touche de la palette ajoute une lettre : le résultat se met à jour
     await sleep(300);
-    ck('une touche de la palette met aussi le résultat à jour', (await ev(s, "document.getElementById('latInput').value")) !== 'Noxçiyŋ mottaş' && (await rev(s)).length > 5, await rev(s));
+    ck('une touche de la palette met aussi le résultat à jour', (await ev(s, "document.getElementById('input').value")) !== 'Noxçiyŋ mottaş' && (await rev(s)).length > 5, await rev(s));
     await lat(s, '');
-    ck('champ vidé : le résultat disparaît', (await ev(s, "document.getElementById('revBlock').hidden")) === true);
+    ck('champ vidé : le résultat disparaît', (await rev(s)) === '');
     await lat(s, 'Noxçiyŋ');
     await ev(s, "window.__clip=[];navigator.clipboard.writeText=(x)=>{window.__clip.push(x);return Promise.resolve()};1");
-    await click(s, '#revCopy'); await sleep(200);
+    await click(s, '#btnCopy'); await sleep(200);
     ck('« Kopi yaŋ » du résultat copie le cyrillique', JSON.stringify(JSON.parse(await ev(s, 'JSON.stringify(window.__clip)'))) === JSON.stringify(['Нохчийн']));
     { const sh = await br.send('Page.captureScreenshot', { format: 'png' }, s); fs.writeFileSync(path.join(OUT, 'rev-desktop.png'), Buffer.from(sh.data, 'base64')); }
-    { const wt = JSON.parse(await ev(s, "JSON.stringify({lat:getComputedStyle(document.getElementById('latInput')).fontWeight,cyr:getComputedStyle(document.getElementById('revOut')).fontWeight})")); ck('ni le latin ni le cyrillique ne sont en gras (400)', wt.lat === '400' && wt.cyr === '400', JSON.stringify(wt)); }
-    { const fz = JSON.parse(await ev(s, "JSON.stringify({lat:getComputedStyle(document.getElementById('latInput')).fontSize,cyr:getComputedStyle(document.getElementById('revOut')).fontSize})")); ck('le latin est un peu plus grand que le cyrillique (1 à 2 px)', parseFloat(fz.lat) - parseFloat(fz.cyr) >= 1 && parseFloat(fz.lat) - parseFloat(fz.cyr) <= 2, JSON.stringify(fz)); }
-    const lbl = await ev(s, "document.getElementById('lblRevCyr').textContent");
+    { const wt = JSON.parse(await ev(s, "JSON.stringify(['input','output'].map(i=>{const c=getComputedStyle(document.getElementById(i));return [c.fontWeight,c.fontSize]}))")); ck('saisie et résultat : même taille, sans gras (400)', wt[0][0] === '400' && wt[1][0] === '400' && wt[0][1] === wt[1][1], JSON.stringify(wt)); }
+    ck('en-tête du résultat : « Cyrillic », bouton « Effacer » visible', (await ev(s, "document.getElementById('btnClear').offsetParent!==null")) === true);
+    const lbl = await ev(s, "document.getElementById('lblLat').textContent");
     ck('étiquette traduite (anglais : « Cyrillic »)', lbl === 'Cyrillic', lbl);
 
     L('== 4. Huit langues, téléphone (375 px), sans défilement horizontal');
@@ -111,7 +112,7 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     await lat(s, 'Noxçiyŋ mott ẋaƶorg sẋaeca');
     for (const l of ['ce', 'en', 'fr', 'ru', 'de', 'tr', 'es', 'ar']) {
       await ev(s, `document.querySelector('.lang-item[data-lang="${l}"]').click()`); await sleep(200);
-      const g = JSON.parse(await ev(s, "JSON.stringify({lab:document.getElementById('lblRevCyr').textContent,cp:document.querySelector('#revCopy span').textContent,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,t:document.getElementById('revOut').textContent.length})"));
+      const g = JSON.parse(await ev(s, "JSON.stringify({lab:document.getElementById('lblLat').textContent,cp:document.querySelector('#lblCopy').textContent,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,t:document.getElementById('output').textContent.length})"));
       ck(l + ' : étiquette et « copier » non vides, résultat présent, pas de défilement horizontal', g.lab.length > 0 && g.cp.length > 0 && g.t > 5 && g.sw <= g.cw, JSON.stringify(g));
       if (l === 'ru') { const sh = await br.send('Page.captureScreenshot', { format: 'png' }, s); fs.writeFileSync(path.join(OUT, 'rev-phone.png'), Buffer.from(sh.data, 'base64')); }
     }
@@ -136,26 +137,26 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     ck('mot à trait d\'union connu du dictionnaire : une seule variante', r1[0].v.length === 1, JSON.stringify(r1));
     await ev(s, "document.getElementById('alphaToggle').getAttribute('aria-expanded')==='true'||document.getElementById('alphaToggle').click();1"); await sleep(300);
     await lat(s, 'şarax mott ezar Noxçiyŋ');
-    const sp = JSON.parse(await ev(s, "JSON.stringify({n:document.querySelectorAll('#revOut .rev-w').length,d:document.querySelectorAll('#revOut .rev-doubt').length,t:[...document.querySelectorAll('#revOut .rev-w')].map(x=>x.textContent),ti:document.querySelector('#revOut .rev-w').title,txt:document.getElementById('revOut').textContent})"));
+    const sp = JSON.parse(await ev(s, "JSON.stringify({n:document.querySelectorAll('#output .rev-w').length,d:document.querySelectorAll('#output .rev-doubt').length,t:[...document.querySelectorAll('#output .rev-w')].map(x=>x.textContent),ti:document.querySelector('#output .rev-w').title,txt:document.getElementById('output').textContent})"));
     ck('trois mots cliquables (şarax, ezar, Noxçiyŋ), deux soulignés ; « mott » reste du texte simple', sp.n === 3 && sp.d === 2 && sp.t.join() === 'шарах,эзар,Нохчийн' && sp.txt === 'шарах мотт эзар Нохчийн', JSON.stringify(sp));
     ck('l\'infobulle du mot liste ses variantes', /шарах/.test(sp.ti) && /щарах/.test(sp.ti), sp.ti);
     { const sh = await br.send('Page.captureScreenshot', { format: 'png' }, s); fs.writeFileSync(path.join(OUT, 'rev-alt.png'), Buffer.from(sh.data, 'base64')); }
-    await click(s, '#revOut .rev-w');
-    let st = JSON.parse(await ev(s, "JSON.stringify({txt:document.getElementById('revOut').textContent,first:document.querySelector('#revOut .rev-w').textContent})"));
+    await click(s, '#output .rev-w');
+    let st = JSON.parse(await ev(s, "JSON.stringify({txt:document.getElementById('output').textContent,first:document.querySelector('#output .rev-w').textContent})"));
     ck('clic sur « шарах » : il devient « щарах » ; le reste ne bouge pas', st.first === 'щарах' && st.txt === 'щарах мотт эзар Нохчийн', JSON.stringify(st));
-    await click(s, '#revOut .rev-w'); st = JSON.parse(await ev(s, "JSON.stringify({first:document.querySelector('#revOut .rev-w').textContent})"));
+    await click(s, '#output .rev-w'); st = JSON.parse(await ev(s, "JSON.stringify({first:document.querySelector('#output .rev-w').textContent})"));
     ck('un second clic revient à « шарах » (le choix tourne)', st.first === 'шарах', JSON.stringify(st));
-    await click(s, '#revOut .rev-w');   // щарах
+    await click(s, '#output .rev-w');   // щарах
     await lat(s, 'şarax mott ezar Noxçiyŋ ya şarax');
-    st = JSON.parse(await ev(s, "JSON.stringify({txt:document.getElementById('revOut').textContent})"));
+    st = JSON.parse(await ev(s, "JSON.stringify({txt:document.getElementById('output').textContent})"));
     ck('le choix est retenu quand on continue d\'écrire et vaut pour chaque occurrence du mot', st.txt === 'щарах мотт эзар Нохчийн йа щарах', JSON.stringify(st));
-    await ev(s, "[...document.querySelectorAll('#revOut .rev-w')][1].focus()");
+    await ev(s, "[...document.querySelectorAll('#output .rev-w')][1].focus()");
     await br.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }, s);
     await br.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }, s); await sleep(300);
-    st = JSON.parse(await ev(s, "JSON.stringify({txt:document.getElementById('revOut').textContent,focus:document.activeElement.textContent})"));
+    st = JSON.parse(await ev(s, "JSON.stringify({txt:document.getElementById('output').textContent,focus:document.activeElement.textContent})"));
     ck('clavier : Entrée sur « эзар » donne « езар » et le focus reste sur le mot', /езар/.test(st.txt) && st.focus === 'езар', JSON.stringify(st));
     await ev(s, "window.__clip=[];navigator.clipboard.writeText=(x)=>{window.__clip.push(x);return Promise.resolve()};1");
-    await click(s, '#revCopy'); await sleep(200);
+    await click(s, '#btnCopy'); await sleep(200);
     ck('« Kopi yaŋ » copie le texte avec les choix faits', JSON.parse(await ev(s, 'JSON.stringify(window.__clip)'))[0] === 'щарах мотт езар Нохчийн йа щарах');
     await br.send('Target.closeTarget', { targetId: t.targetId });
     ({ t, s } = await open(URL_SITE, 375, 700, true));

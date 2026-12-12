@@ -260,7 +260,7 @@
       width: 100%;
       border: none; outline: none; resize: none; overflow-y: hidden;
       background: transparent;
-      font: 500 16px/1.5 'Noto Sans', sans-serif;
+      font: 400 16px/1.5 'Noto Sans', sans-serif;
       color: var(--n-text);
       min-height: 26px;
       height: 26px;
@@ -366,7 +366,7 @@
     .about-actions .report-link[hidden] { display: none; }
     .report-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
     #output {
-      font: 500 16px/1.5 'Noto Sans', sans-serif;
+      font: 400 16px/1.5 'Noto Sans', sans-serif;
       color: var(--accent-strong);
       min-height: 24px;
       max-height: 200px;
@@ -517,7 +517,7 @@
     /* Écrire en latin → cyrillique (2.8) : résultat sous le champ « Lettres latines » ; les mots douteux se changent au clic */
     .rev-block { margin-top: 10px; border: 1px solid var(--accent-border); background: var(--accent-tint); border-radius: 12px; padding: 8px 12px 10px; }
     .rev-block[hidden] { display: none; }
-    .rev-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .rev-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; padding-bottom: 7px; border-bottom: 1px solid var(--accent-border); }
     .rev-head .lat { font: 600 12px/1 'Hanken Grotesk', sans-serif; letter-spacing: .10em; text-transform: uppercase; color: var(--link); }
     .rev-head .btn-copy { padding: 2px 0; }
     .rev-head .btn-copy.done { color: var(--link); }
@@ -862,8 +862,7 @@ body.web .alpha-toggle {
 body.web .alpha-toggle:hover { background: var(--accent-tint); color: var(--brand); }
 body.web .alpha-toggle .alpha-glyph { font-size: 18px; width: 22px; }
 body.web .alpha-body { margin-top: 12px; }
-body.web .alpha-field { border: 2px solid var(--border-field); background: var(--surface-field); border-radius: 16px; padding: 10px 12px; }
-body.web textarea#latInput { font-size: 20px; font-weight: 400; color: var(--accent-strong); min-height: 52px; }
+body.web .alpha-field-actions { margin: 0 0 8px; }
 body.web .alpha-field-actions .btn-copy { font-weight: 700; }
 body.web .alpha-shift { height: 34px; min-width: 40px; border-radius: 10px; border-width: 1.5px; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; }
 body.web .alpha-shift .shift-ico { width: 22px; height: 22px; display: block; }
@@ -966,10 +965,7 @@ body.web .banner .logo { width: 64px; height: 52px; margin: 0 6px 0 2px; }
 .web-foot .nowrap { white-space: nowrap; }
 .share-menu .lang-item { white-space: nowrap; }
 .share-menu .lang-item.done { color: var(--brand); }
-/* ---- Écrire en latin -> cyrillique (prototype 2.7) : résultat sous le champ « Lettres latines » ---- */
-.rev-block { margin-top: 12px; }
-.rev-block[hidden] { display: none; }
-body.web #revOut { max-height: none; overflow-y: visible; overflow-wrap: anywhere; font: 400 19px/1.5 'Noto Sans', sans-serif; color: var(--accent-strong); }
+/* ---- Écrire en latin -> cyrillique ---- */
 /* mots douteux : variantes au clic (souligné en pointillés = choix par défaut peu sûr) */
 .rev-w { cursor: pointer; border-radius: 6px; transition: background .12s; }
 .rev-w:hover { background: var(--chip-bg); }
@@ -977,8 +973,6 @@ body.web #revOut { max-height: none; overflow-y: visible; overflow-wrap: anywher
 .rev-doubt { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
 /* ---- Téléphone / écran tactile (2.8) : zones tactiles d'au moins 44 px, double cadre du résultat cyrillique retiré ---- */
-/* (le style de la popup de l'extension, repris par le site, encadre déjà « .rev-block » : sur le site le cadre est celui de .out-panel) */
-body.web .rev-block { border: 0; background: none; padding: 0; border-radius: 0; }
 body.web button, body.web a, body.web .alpha-key, body.web .rev-w { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 @media (pointer: coarse), (max-width: 480px) {
   .theme-seg { --sw: 48px; --sh: 44px; }
@@ -987,8 +981,6 @@ body.web button, body.web a, body.web .alpha-key, body.web .rev-w { touch-action
   body.web .out-panel .btn-copy, body.web #alphaCopy, body.web .alpha-field-actions .btn-copy { min-height: 44px; padding: 10px 16px; }
   body.web .alpha-shift { min-width: 48px; height: 44px; }
   body.web .alpha-shift .shift-ico { width: 27px; height: 27px; }
-  body.web #alphaClear { min-width: 44px; min-height: 44px; font-size: 18px; }
-  body.web .alpha-field-actions { gap: 4px; }
   body.web .rev-w { display: inline-block; padding: 9px 3px; margin: 0 -2px; }
   body.web .lang-item { min-height: 46px; }
   body.web .web-foot a, body.web .web-link { display: inline-block; padding: 14px 5px; }
@@ -1013,7 +1005,6 @@ body.web button, body.web a, body.web .alpha-key, body.web .rev-w { touch-action
     body.web .out-panel .btn-copy, body.web #alphaCopy, body.web .alpha-field-actions .btn-copy { min-height: 52px; }
     body.web .alpha-shift { min-width: 56px; height: 52px; }
     body.web .alpha-shift .shift-ico { width: 30px; height: 30px; }
-    body.web #alphaClear { min-width: 52px; min-height: 52px; }
     body.web .misal-hint { min-height: 52px; }
     body.web .lang-item { min-height: 54px; }
     body.web .alpha-toggle { min-height: 56px; }
@@ -1021,5 +1012,44 @@ body.web button, body.web a, body.web .alpha-key, body.web .rev-w { touch-action
     body.web .web-foot a, body.web .web-link { padding: 20px 5px; }
     body.web .alpha-keys { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 7px; margin-top: 12px; }
     body.web .alpha-key { height: 49px; min-width: 42px; font-size: 20px; border-radius: 13px; }
+  }
+}
+
+/* ---- Inverser le sens (2.9) : saisie et résultat de même taille, sans gras ---- */
+body.web textarea#input, body.web #output { font: 400 20px/1.55 'Noto Sans', sans-serif; }
+body.web textarea#input::placeholder { font-weight: 400; }
+@media (max-width: 480px) { body.web textarea#input, body.web #output { font-size: 19px; } }
+body.web #output { overflow-wrap: anywhere; }
+body.web .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+body.web .dir-lc .alpha-block { margin-top: 12px; }
+
+/* « Effacer » et « Inverser le sens », en haut de la carte */
+.head-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+.head-btn, .swap-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 15px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--accent-border); background: var(--surface); color: var(--link); font: 600 13px 'Hanken Grotesk', sans-serif; transition: background .15s, transform .08s; }
+.head-btn:hover, .swap-btn:hover { background: var(--chip-bg); }
+.head-btn:active, .swap-btn:active { transform: scale(.96); }
+.head-btn:focus-visible, .swap-btn:focus-visible { outline: 3px solid rgba(var(--cossack-rgb), .55); outline-offset: 2px; }
+.head-btn[hidden] { display: none; }
+@media (pointer: coarse) { body.web .head-btn, body.web .swap-btn { min-height: 44px; } }
+/* petit téléphone : la corbeille seule, pour que tout tienne sur une ligne */
+@media (max-width: 520px) {
+  body.web .head-actions { gap: 6px; }
+  body.web #btnClear { width: 44px; padding: 0; }
+  body.web #btnClear span { display: none; }
+  body.web #btnClear .btn-ico { width: 19px; height: 19px; }
+}
+@media (max-width: 400px) {
+  body.web .card-head { gap: 6px; }
+  body.web .card-head label.label-upper { padding-inline: 9px; letter-spacing: .06em; }
+  body.web .swap-btn { padding-inline: 11px; gap: 5px; }
+}
+
+/* ligne de séparation entre l'en-tête du résultat et le texte, d'un bord à l'autre du cadre */
+body.web .out-head { margin: 0 -18px 12px; padding: 0 18px 12px; border-bottom: 1.5px solid var(--accent-border); }
+@media (max-width: 480px) {
+  @supports (zoom: 1) {
+    body.web .head-btn, body.web .swap-btn { min-height: 52px; }
+    body.web #btnClear { width: 52px; }
   }
 }

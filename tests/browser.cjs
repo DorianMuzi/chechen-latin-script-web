@@ -118,16 +118,19 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     ck('la précision sur le signalement s\'affiche dans chaque langue', (await ev(s, "(()=>{const b=[];for(const l of ['ce','en','fr','ru','de','tr','es','ar']){document.querySelector('.lang-item[data-lang=\"'+l+'\"]').click();if(document.getElementById('reportNote').textContent.trim().length<30)b.push(l)}document.querySelector('.lang-item[data-lang=\"ce\"]').click();return b.join(',')})()")) === '');
 
     L('== 3. Palette de lettres latines');
-    const open0 = await ev(s, "document.getElementById('alphaBody').hidden");
-    ck('palette ouverte par défaut sur grand écran', open0 === false);
+    ck('cyrillique → latin : palette repliée, bouton « Lettres latines » présent', (await ev(s, "document.getElementById('alphaBody').hidden && document.getElementById('alphaToggle').offsetParent!==null")) === true);
+    await click(s, '#alphaToggle'); await sleep(300);
+    ck('un clic passe en latin → cyrillique et ouvre la palette', (await ev(s, "!document.getElementById('alphaBody').hidden && document.getElementById('input').dir==='ltr'")) === true);
     ck('42 touches', (await ev(s, "document.querySelectorAll('.alpha-key').length")) === 42);
     await click(s, '.alpha-key[data-idx="0"]'); await click(s, '#alphaShift'); await click(s, '.alpha-key[data-idx="16"]'); await click(s, '.alpha-key[data-idx="14"]');
-    ck('clics : ä, puis A (majuscule à usage unique), puis ŋ', (await val(s, 'latInput')) === 'äAŋ', JSON.stringify(await val(s, 'latInput')));
+    ck('clics : ä, puis A (majuscule à usage unique), puis ŋ', (await val(s, 'input')) === 'äAŋ', JSON.stringify(await val(s, 'input')));
     ck('infobulle de ŋ = texte de la langue de la page', (await ev(s, "(()=>{const l=document.documentElement.lang;return document.querySelectorAll('.alpha-key')[14].title===window.CLS_I18N.T[l].alphaEng})()")) === true);
     await click(s, '#alphaCopy'); await sleep(300);
     ck('copie de la zone latine', (await ev(s, "navigator.clipboard.readText().catch(e=>'ERR')")) === 'äAŋ');
-    await click(s, '#alphaClear'); ck('bouton ✕ : zone vidée', (await val(s, 'latInput')) === '');
+    await click(s, '#btnClear'); ck('bouton « Effacer » : zone vidée', (await val(s, 'input')) === '');
     await click(s, '#alphaToggle'); ck('en-tête : palette repliée', (await ev(s, "document.getElementById('alphaBody').hidden")) === true);
+    await click(s, '#btnSwap'); await sleep(300);
+    ck('« Inverser le sens » revient en cyrillique → latin', (await ev(s, "document.getElementById('input').dir")) === 'auto');
 
     L('== 4. Langues');
     await click(s, '#langBtn'); await sleep(200);

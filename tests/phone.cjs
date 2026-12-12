@@ -43,7 +43,7 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
       await ev(s, "document.querySelector('.lang-item[data-lang=\"en\"]').click()");
       await setIn(s, 'input', 'Нохчийн мотт, къа, ехьа, цӀе');
       await ev(s, "document.getElementById('alphaToggle').getAttribute('aria-expanded')==='true'||document.getElementById('alphaToggle').click();1"); await sleep(300);
-      await setIn(s, 'latInput', 'şarax mott ezar Noxçiyŋ');
+      await setIn(s, 'input', 'şarax mott ezar Noxçiyŋ');
       let sm = await small(s);
       ck('zones tactiles : tout élément cliquable fait au moins 44 px dans sa plus petite dimension', sm.length === 0, sm.map((x) => `${x.t}[${x.txt}] ${x.w}x${x.h}`).join(' | '));
       // menus ouverts : langue et partage
@@ -53,8 +53,8 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
       await ev(s, "navigator.share=undefined;document.getElementById('btnShare').click()"); await sleep(300);
       sm = await small(s); ck('menu de partage ouvert : lignes d\'au moins 44 px', sm.length === 0, sm.map((x) => `${x.t}[${x.txt}] ${x.w}x${x.h}`).join(' | '));
       await ev(s, "document.getElementById('btnShare').click()");
-      const g = JSON.parse(await ev(s, "JSON.stringify({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,revBorder:getComputedStyle(document.getElementById('revBlock')).borderTopWidth,revBg:getComputedStyle(document.getElementById('revBlock')).backgroundColor})"));
-      ck('pas de défilement horizontal ; le résultat cyrillique n\'a plus de double cadre', g.sw <= g.cw && g.revBorder === '0px' && g.revBg === 'rgba(0, 0, 0, 0)', JSON.stringify(g));
+      const g = JSON.parse(await ev(s, "JSON.stringify((()=>{const m=(i)=>{const r=document.getElementById(i).getBoundingClientRect();return r.top+r.height/2};return {sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,out:document.getElementById('output').textContent,head:Math.abs(m('lblCyr')-m('btnSwap'))}})())"));
+      ck('latin → cyrillique : résultat présent, en-tête sur une ligne, pas de défilement horizontal', g.sw <= g.cw && g.head < 8 && g.out === 'шарах мотт эзар Нохчийн', JSON.stringify(g));
       const keys = JSON.parse(await ev(s, "JSON.stringify((()=>{const k=[...document.querySelectorAll('.alpha-key')].map(e=>e.getBoundingClientRect());const ar=document.getElementById('alphaKeys').getBoundingClientRect();return {n:k.length,minW:Math.round(Math.min(...k.map(r=>r.width))),minH:Math.round(Math.min(...k.map(r=>r.height))),areaH:Math.round(ar.height),cols:Math.round(ar.width/(k[0].width+6))}})())"));
       ck('touches de la palette : compactes (au moins 36 x 40 px) et la palette ne prend pas tout l\'écran (moins de 55 % de la hauteur)', keys.n === 42 && keys.minW >= 36 && keys.minH >= 40 && keys.areaH <= Math.round(h * 0.55), JSON.stringify(Object.assign({ h }, keys)));
       const seg = JSON.parse(await ev(s, "JSON.stringify((()=>{const b=[...document.querySelectorAll('#themeSeg button')].map(e=>e.getBoundingClientRect());const th=document.querySelector('#themeSeg .thumb').getBoundingClientRect();return {w:Math.round(b[0].width),h:Math.round(b[0].height),thumbW:Math.round(th.width),thumbH:Math.round(th.height)}})())"));
@@ -67,21 +67,21 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     L('== Partager vers Chechen Latin Script (adresse « ?text=… »)');
     const enc = encodeURIComponent;
     let { t, s } = await open(URL_SITE + '?text=' + enc('Нохчийн мотт, къа'), 390, 844, true);
-    let st = JSON.parse(await ev(s, "JSON.stringify({input:document.getElementById('input').value,out:document.getElementById('output').textContent,search:location.search,lat:document.getElementById('latInput').value})"));
-    ck('texte cyrillique reçu : il remplit le champ principal et la conversion latine apparaît', st.input === 'Нохчийн мотт, къа' && st.out.length > 5 && st.lat === '', JSON.stringify(st));
+    let st = JSON.parse(await ev(s, "JSON.stringify({input:document.getElementById('input').value,out:document.getElementById('output').textContent,search:location.search,lc:document.getElementById('input').dir==='ltr'})"));
+    ck('texte cyrillique reçu : il remplit le champ principal et la conversion latine apparaît', st.input === 'Нохчийн мотт, къа' && st.out.length > 5 && st.lc === false, JSON.stringify(st));
     ck('l\'adresse est nettoyée (plus de « ?text=… »)', st.search === '', st.search);
     await ev(s, 'localStorage.clear()'); await br.send('Target.closeTarget', { targetId: t.targetId });
     ({ t, s } = await open(URL_SITE + '?text=' + enc('Noxçiyŋ mott'), 390, 844, true));
-    st = JSON.parse(await ev(s, "JSON.stringify({input:document.getElementById('input').value,lat:document.getElementById('latInput').value,open:!document.getElementById('alphaBody').hidden,rev:document.getElementById('revOut').textContent,search:location.search})"));
-    ck('texte latin reçu : il va dans « Lettres latines » (palette ouverte) et le cyrillique s\'affiche', st.input === '' && st.lat === 'Noxçiyŋ mott' && st.open === true && st.rev === 'Нохчийн мотт' && st.search === '', JSON.stringify(st));
+    st = JSON.parse(await ev(s, "JSON.stringify({input:document.getElementById('input').value,lc:document.getElementById('input').dir==='ltr',rev:document.getElementById('output').textContent,search:location.search})"));
+    ck('texte latin reçu : il va dans la saisie, sens latin → cyrillique, et le cyrillique s\'affiche', st.input === 'Noxçiyŋ mott' && st.lc === true && st.rev === 'Нохчийн мотт' && st.search === '', JSON.stringify(st));
     await ev(s, 'localStorage.clear()'); await br.send('Target.closeTarget', { targetId: t.targetId });
     ({ t, s } = await open(URL_SITE + '?title=' + enc('Нохчийн') + '&url=' + enc('https://example.org/a'), 390, 844, true));
     st = JSON.parse(await ev(s, "JSON.stringify({input:document.getElementById('input').value})"));
     ck('sans « text » : le titre reçu est utilisé (l\'adresse seule n\'est jamais prise pour du texte)', st.input === 'Нохчийн', JSON.stringify(st));
     await ev(s, 'localStorage.clear()'); await br.send('Target.closeTarget', { targetId: t.targetId });
     ({ t, s } = await open(URL_SITE + '?text=' + enc('https://example.org/page'), 390, 844, true));
-    st = JSON.parse(await ev(s, "JSON.stringify({input:document.getElementById('input').value,lat:document.getElementById('latInput').value})"));
-    ck('une adresse web seule est ignorée', st.input === '' && st.lat === '', JSON.stringify(st));
+    st = JSON.parse(await ev(s, "JSON.stringify({input:document.getElementById('input').value})"));
+    ck('une adresse web seule est ignorée', st.input === '', JSON.stringify(st));
     await ev(s, 'localStorage.clear()'); await br.send('Target.closeTarget', { targetId: t.targetId });
     ({ t, s } = await open(URL_SITE + '?text=' + enc('<img src=x onerror="window.__pwned=1"> Нохчийн'), 390, 844, true));
     st = JSON.parse(await ev(s, "JSON.stringify({input:document.getElementById('input').value,pwned:window.__pwned||null,img:!!document.querySelector('#output img, #input img')})"));

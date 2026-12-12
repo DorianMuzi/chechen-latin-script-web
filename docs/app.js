@@ -72,11 +72,11 @@
    'btnReport', 'lblReport', 'btnReportProblem', 'reportNote',
    'btnShare', 'lblShare', 'shareMenu', 'btnShareProject', 'shareMenuProject',
    'langBtn', 'langMenu', 'langFlag', 'langCode',
-   'alphaToggle', 'lblAlpha', 'alphaBody', 'latInput', 'alphaKeys', 'alphaShift', 'alphaClear', 'alphaCopy', 'lblAlphaCopy'
+   'alphaToggle', 'lblAlpha', 'alphaBody', 'btnSwap', 'lblSwap', 'cardTranscriber', 'alphaKeys', 'alphaShift', 'btnClear', 'lblClear', 'alphaCopy', 'lblAlphaCopy'
   ].forEach(function (id) { el[id] = document.getElementById(id); });
   el.langItems = Array.prototype.slice.call(document.querySelectorAll('.lang-item'));
 
-  var state = { lang: DEFAULT_LANGUAGE, shift: false, theme: 'auto' };
+  var state = { lang: DEFAULT_LANGUAGE, shift: false, theme: 'auto', dir: 'cl' };   // cl : cyrillique → latin ; lc : latin → cyrillique
   var engineReady = null;
 
   // ---------- Langue ----------
@@ -161,11 +161,11 @@
     el.lblCopy.textContent = t.copy;
     el.input.placeholder = t.ph;
     el.lblAlpha.textContent = t.alpha;
-    el.latInput.placeholder = t.alphaPh;
     el.alphaShift.title = t.alphaShift;
     el.alphaShift.setAttribute('aria-label', t.alphaShift);
-    el.alphaClear.title = t.alphaClear;
-    el.alphaClear.setAttribute('aria-label', t.alphaClear);
+    el.btnClear.title = t.alphaClear;
+    el.btnClear.setAttribute('aria-label', t.alphaClear);
+    el.lblClear.textContent = t.alphaClear;
     el.lblAlphaCopy.textContent = t.copy;
     var privacy = STATS_CODE ? PRIVACY_STATS : PRIVACY;
     // Tchétchène : titre court (« Confidentialité ») au-dessus de la phrase
@@ -183,7 +183,7 @@
     el.lblReport.textContent = t.report;
     el.btnReportProblem.textContent = t.reportProblem;
     updateShareUI();
-    updateReverseUI();
+    applyDirection();
     // En tchétchène, « Versi » se place après le numéro
     el.verFoot.textContent = state.lang === 'ce' ? WEB_VERSION + ' ' + t.aboutVersion : t.aboutVersion + ' ' + WEB_VERSION;
     el.verFoot.title = 'engine ' + (window.CLS_ENGINE_VERSION || '');
@@ -304,10 +304,11 @@
 
   function run() {
     var value = el.input.value;
+    el.btnClear.hidden = !value;
     if (!value.trim()) {
       el.output.textContent = '';
       showOut(false);
-      el.misalHint.style.display = '';
+      el.misalHint.style.display = state.dir === 'lc' ? 'none' : '';
       return;
     }
     el.misalHint.style.display = 'none';
@@ -315,6 +316,7 @@
     engineReady.then(function (ok) {
       if (el.input.value !== value) return; // le texte a changé entre-temps
       if (!ok) { el.output.textContent = ENGINE_ERROR; return; }
+      if (state.dir === 'lc') { if (window.CLS_REV) renderReverse(-1); return; }
       el.output.textContent = window.translate(value) || ' ';
     });
   }
@@ -434,7 +436,7 @@
   }
 
   function insertAlphaChar(ch) {
-    var ta = el.latInput;
+    var ta = el.input;
     var start = ta.selectionStart === null ? ta.value.length : ta.selectionStart;
     var end = ta.selectionEnd === null ? start : ta.selectionEnd;
     ta.setRangeText(ch, start, end, 'end');
@@ -448,7 +450,7 @@
     try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; }
   }
   function hideSoftKeyboard() {
-    if (isTouchDevice() && document.activeElement === el.latInput) el.latInput.blur();
+    if (isTouchDevice() && document.activeElement === el.input) el.input.blur();
   }
 
   function onAlphaKeyClick(e) {
@@ -501,7 +503,8 @@
 
   function shareCtx() {
     var t = T[state.lang] || T[DEFAULT_LANGUAGE];
-    return { source: el.input.value, result: el.output.textContent, tagline: t.sub };
+    var p = pair();
+    return { source: p.cyr, result: p.lat, tagline: t.sub };
   }
 
   function shareData(kind) { return SHARE.data(kind, shareCtx()); }
@@ -633,7 +636,6 @@
   }
 
   // ---------- Texte reçu d'une autre application (cible de partage du site installé) ----------
-  var lastShareLatin = false;
 
   // Texte contenu dans l'adresse (« ?text=… », sinon « ?title=… »), nettoyé et plafonné ; '' s'il n'y en a pas. Il n'est jamais
   // interprété comme du code de page : il est seulement placé dans un champ de saisie (value).
@@ -646,35 +648,54 @@
     return s.slice(0, 2000);
   }
   // ---------- Écrire en latin -> cyrillique (prototype 2.7) ----------
-  // Sous le champ « Lettres latines » : ce qui est écrit en latin 1992 est converti en cyrillique, en direct. La conversion est
+  // Sens « latin → cyrillique » : ce qui est écrit en latin 1992 est converti en cyrillique, en direct. La conversion est
   // celle de reverse.js (règles + dictionnaire inversé construit à partir du moteur) : elle choisit un résultat par défaut pour les
   // lettres ambiguës (ş = ш ou щ, i = и ou ы, e = е ou э…). Rien n'est envoyé.
-  var rev = { block: null, out: null, label: null, copyLabel: null, copy: null };
-
-  function initReverse() {
-    if (!window.CLS_REV || !el.latInput) return;
-    var field = el.latInput.closest ? el.latInput.closest('.alpha-field') : null;
-    if (!field || !field.parentNode) return;
-    var block = document.createElement('div');
-    block.id = 'revBlock'; block.className = 'rev-block'; block.hidden = true;
-    var panel = document.createElement('div'); panel.className = 'out-panel';
-    var head = document.createElement('div'); head.className = 'out-head';
-    var label = document.createElement('span'); label.id = 'lblRevCyr'; label.className = 'lat';
-    var actions = document.createElement('div'); actions.className = 'out-actions';
-    var copy = document.createElement('button'); copy.id = 'revCopy'; copy.type = 'button'; copy.className = 'btn-copy';
-    copy.appendChild(el.btnCopy.querySelector('.cp-ico').cloneNode(true));
-    var copyLabel = document.createElement('span'); copy.appendChild(copyLabel);
-    var out = document.createElement('div'); out.id = 'revOut'; out.setAttribute('dir', 'auto'); out.setAttribute('aria-live', 'polite');
-    actions.appendChild(copy); head.appendChild(label); head.appendChild(actions);
-    panel.appendChild(head); panel.appendChild(out); block.appendChild(panel);
-    // Placé SOUS les touches (et non entre le champ et les touches) : en tapant, l'encadré apparaît sans faire descendre le clavier.
-    var anchor = el.alphaKeys && el.alphaKeys.parentNode === field.parentNode ? el.alphaKeys : field;
-    field.parentNode.insertBefore(block, anchor.nextSibling);
-    rev.block = block; rev.out = out; rev.label = label; rev.copyLabel = copyLabel; rev.copy = copy;
-    el.latInput.addEventListener('input', updateReverse);
-    copy.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    copy.addEventListener('click', function () { copyText(rev.out.textContent, rev.copy); });
+  // Texte dans les deux écritures, dans l'ordre (cyrillique, latin)
+  function pair() {
+    return state.dir === 'lc' ? { cyr: el.output.textContent, lat: el.input.value } : { cyr: el.input.value, lat: el.output.textContent };
   }
+
+  function applyDirection() {
+    var t = T[state.lang] || T[DEFAULT_LANGUAGE], lc = state.dir === 'lc';
+    el.sub.textContent = lc ? t.lat + ' → ' + t.cyr + ' · 1992' : t.sub;
+    el.lblCyr.textContent = lc ? t.lat : t.cyr;
+    el.lblLat.textContent = lc ? t.cyr : t.lat;
+    el.input.placeholder = lc ? t.alphaPh : t.ph;
+    el.input.dir = lc ? 'ltr' : 'auto';
+    el.output.dir = lc ? 'auto' : 'ltr';
+    var name = SWAP_LABEL[state.lang] || SWAP_LABEL.en;
+    el.lblSwap.textContent = name;
+    el.btnSwap.title = name;
+    el.cardTranscriber.classList.toggle('dir-lc', lc);
+    // « Lettres latines » : toujours là. En latin, sous la saisie avec les touches ; en cyrillique, sous le résultat et replié
+    var block = el.alphaToggle.parentNode;
+    el.cardTranscriber.insertBefore(block, lc ? el.outBlock : el.outBlock.nextSibling);
+    var saved = lsGet(LS.alpha);
+    setAlphaOpen(lc && (saved === null ? window.innerWidth >= 700 : saved === '1'), false);
+  }
+  // Libellés du bouton ; tchétchène : anglais PROVISOIRE en attendant le texte de l'auteur
+  var SWAP_LABEL = { ce: 'Swap direction', en: 'Swap direction', fr: 'Inverser le sens', ru: 'Поменять', de: 'Tauschen', tr: 'Yönü değiştir', es: 'Cambiar dirección', ar: 'عكس الاتجاه' };
+
+  // Inverser : le résultat passe dans la saisie. Deux inversions sans rien modifier redonnent le texte d'origine
+  // (la conversion n'est pas toujours réversible).
+  var swapMemo = null;
+  function swapDirection() {
+    var from = el.input.value, to = el.output.textContent;
+    var back = !!swapMemo && swapMemo.input === from && swapMemo.dir === state.dir;
+    if (!back && from.trim() && !to.trim()) return;   // résultat pas encore calculé : ne rien perdre
+    var next = back ? swapMemo.previous : (from.trim() ? to : '');
+    state.dir = state.dir === 'lc' ? 'cl' : 'lc';
+    swapMemo = from.trim() ? { input: next, previous: from, dir: state.dir } : null;
+    el.input.value = next;
+    el.output.textContent = '';
+    lsSet(DIR_KEY, state.dir);
+    lsSet(LS.draft, next);
+    applyDirection();
+    autoResize();
+    run();
+  }
+  var DIR_KEY = 'cls-web-dir';
 
   // Mots douteux : un mot qui contient une lettre ambiguë (ş = ш ou щ, i = и ou ы, e = е ou э, y+voyelle = я ou йа…) devient
   // cliquable (ou Entrée / Espace) et passe d'une variante à l'autre. Souligné en pointillés : les mots dont le choix par défaut
@@ -685,11 +706,11 @@
   function revTitle(tok) { return tok.variants.join('  ⇄  '); }
 
   function renderReverse(focusOrdinal) {
-    var toks = window.CLS_REV.tokens(el.latInput.value, revChoices);
-    rev.out.textContent = '';
+    var toks = window.CLS_REV.tokens(el.input.value, revChoices);
+    el.output.textContent = '';
     var ordinal = -1, toFocus = null;
     toks.forEach(function (tok) {
-      if (!tok.word || tok.variants.length < 2) { rev.out.appendChild(document.createTextNode(tok.text)); return; }
+      if (!tok.word || tok.variants.length < 2) { el.output.appendChild(document.createTextNode(tok.text)); return; }
       ordinal++;
       var span = document.createElement('span');
       span.className = 'rev-w' + (tok.doubt ? ' rev-doubt' : '');
@@ -701,30 +722,17 @@
       var me = ordinal;
       var go = function () {
         revChoices[tok.key] = tok.variants[(tok.idx + 1) % tok.variants.length].toLowerCase();
+        swapMemo = null;   // choix fait à la main : l'inversion suivante doit le garder
         renderReverse(me);
       };
       span.addEventListener('click', go);
       span.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
       if (me === focusOrdinal) toFocus = span;
-      rev.out.appendChild(span);
+      el.output.appendChild(span);
     });
     if (toFocus) toFocus.focus();
   }
 
-  function updateReverse() {
-    if (!rev.block) return;
-    var v = el.latInput.value;
-    if (!v.trim()) { rev.block.hidden = true; rev.out.textContent = ''; return; }
-    renderReverse(-1);
-    rev.block.hidden = false;
-  }
-
-  function updateReverseUI() {
-    if (!rev.block) return;
-    var t = T[state.lang] || T[DEFAULT_LANGUAGE];
-    rev.label.textContent = t.cyr;
-    rev.copyLabel.textContent = t.copy;
-  }
   // ---------- Mesure d'audience anonyme (GoatCounter), seulement si un code de site est configuré ----------
   // Aucun cookie. Ne compte rien : sur un poste local ou un fichier, si le navigateur envoie « Ne pas me suivre » (DNT)
   // ou « Global Privacy Control ». Le texte saisi n'est jamais transmis : le compteur ne voit que la visite de la page.
@@ -755,11 +763,11 @@
     );
     // le dictionnaire du convertisseur inverse est construit avec le moteur : dès qu'il est prêt, la conversion s'actualise
     engineReady.then(function (ok) {
-      if (ok && window.CLS_REV) { try { window.CLS_REV.init(window.translate, window.CLS_DATA); updateReverse(); } catch (e) { /* convertisseur sans dictionnaire */ } }
+      if (ok && window.CLS_REV) { try { window.CLS_REV.init(window.translate, window.CLS_DATA); run(); } catch (e) { /* convertisseur sans dictionnaire */ } }
     });
 
     buildAlphabet();
-    initReverse();
+    state.dir = lsGet(DIR_KEY) === 'lc' && window.CLS_REV ? 'lc' : 'cl';
     applyLanguage(pickInitialLang());
     initLangMenu();
     initShare();
@@ -768,31 +776,32 @@
 
     el.input.addEventListener('input', onInput);
     el.misalHint.addEventListener('click', fillExample);
+    el.btnSwap.addEventListener('click', swapDirection);
     el.btnCopy.addEventListener('click', function () { copyText(el.output.textContent, el.btnCopy); });
-    el.btnReport.addEventListener('click', function () { openFeedback(el.input.value, el.output.textContent); });
+    el.btnReport.addEventListener('click', function () { var p = pair(); openFeedback(p.cyr, p.lat); });
     el.btnReportProblem.addEventListener('click', function () { openFeedback('', ''); });
     window.addEventListener('resize', autoResize);
 
-    el.alphaToggle.addEventListener('click', function () { setAlphaOpen(el.alphaBody.hidden, true); });
+    el.alphaToggle.addEventListener('click', function () {
+      if (state.dir === 'lc') { setAlphaOpen(el.alphaBody.hidden, true); return; }
+      swapDirection();                                          // en cyrillique → latin : passer en latin et ouvrir les touches
+      if (state.dir === 'lc') setAlphaOpen(true, true);
+    });
     el.alphaKeys.addEventListener('mousedown', function (e) { if (e.target.closest('.alpha-key')) e.preventDefault(); });
     el.alphaKeys.addEventListener('click', onAlphaKeyClick);
     el.alphaKeys.addEventListener('keydown', onAlphaKeyKeydown);
-    [el.alphaShift, el.alphaCopy, el.alphaClear].forEach(function (b) {
+    [el.alphaShift, el.alphaCopy, el.btnClear].forEach(function (b) {
       b.addEventListener('mousedown', function (e) { e.preventDefault(); });
     });
     // Bouton MAJ : une flèche dessinée (plus nette et plus grande que le caractère « ⇧ », qui est petit et fin selon la police)
     el.alphaShift.innerHTML = '<svg class="shift-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.8 12.3h4.9v7.7h6.6v-7.7h4.9z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
     el.alphaShift.addEventListener('click', function () { hideSoftKeyboard(); setAlphaShift(!state.shift); });
-    el.alphaCopy.addEventListener('click', function () { hideSoftKeyboard(); copyText(el.latInput.value, el.alphaCopy); });
-    el.alphaClear.addEventListener('click', function () {
-      el.latInput.value = '';
-      if (isTouchDevice()) hideSoftKeyboard(); else el.latInput.focus();   // téléphone : ne pas rouvrir le clavier du système
-      updateReverse();
+    el.alphaCopy.addEventListener('click', function () { hideSoftKeyboard(); copyText(el.input.value, el.alphaCopy); });
+    el.btnClear.addEventListener('click', function () {
+      el.input.value = '';
+      if (isTouchDevice()) hideSoftKeyboard(); else el.input.focus();   // téléphone : ne pas rouvrir le clavier du système
+      onInput();
     });
-
-    // palette : ouverte par défaut sur grand écran, repliée sur téléphone (le choix de la personne est mémorisé)
-    var savedOpen = lsGet(LS.alpha);
-    setAlphaOpen(savedOpen === null ? window.innerWidth >= 700 : savedOpen === '1', false);
 
     // brouillon de la dernière visite
     var draft = lsGet(LS.draft);
@@ -802,6 +811,7 @@
     if (shared) {
       el.input.value = shared;
       lsSet(LS.draft, shared);
+      state.dir = 'cl';
     }
     if (/^#t=/.test(window.location.hash || '')) {
       try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* adresse inchangée */ }
@@ -811,20 +821,19 @@
     var incoming = readIncomingShare();
     if (incoming) {
       if (/[\u0400-\u04FF]/.test(incoming)) {
-        el.input.value = incoming;
-        lsSet(LS.draft, incoming);
+        state.dir = 'cl';
       } else {
-        el.latInput.value = incoming;
-        setAlphaOpen(true, false);
-        lastShareLatin = true;
+        state.dir = 'lc';
       }
+      el.input.value = incoming;
+      lsSet(LS.draft, incoming);
     }
     if (window.location.search) {
       try { window.history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (e) { /* adresse inchangée */ }
     }
+    applyDirection();
     autoResize();
     run();
-    if (lastShareLatin) updateReverse();   // texte latin reçu d'une autre application : le résultat cyrillique s'affiche
 
     startStats();
 
