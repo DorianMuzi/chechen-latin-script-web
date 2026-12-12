@@ -229,20 +229,9 @@
     m._closeT = setTimeout(function () { m.hidden = true; m.classList.remove('is-closing'); }, 100);
   }
   function stagger(items) { items.forEach(function (it, i) { it.style.setProperty('--i', String(i)); }); }
-  // Confirmation de copie : la pastille ⧉ se fond en ✓ (fondu avec flou) sur le MÊME bouton, puis revient.
+  // Confirmation de copie : l’icône de copie se fond en ✓ (fondu avec flou) sur le MÊME bouton, puis revient.
   function markCopied(btn) {
     if (!btn) return;
-    if (!btn.querySelector('.cp-ico')) {
-      var n = btn.firstChild;
-      if (n && n.nodeType === 3 && n.nodeValue.indexOf('\u29C9') >= 0) {
-        n.nodeValue = n.nodeValue.replace('\u29C9', '');
-        var ico = document.createElement('span');
-        ico.className = 'cp-ico';
-        ico.setAttribute('aria-hidden', 'true');
-        ico.innerHTML = '<span class="cp-a">\u29C9</span><span class="cp-b">\u2713</span>';
-        btn.insertBefore(ico, btn.firstChild);
-      }
-    }
     btn.classList.add('done');
     clearTimeout(btn._doneT);
     btn._doneT = setTimeout(function () { btn.classList.remove('done'); }, 1100);
@@ -673,7 +662,7 @@
     var label = document.createElement('span'); label.id = 'lblRevCyr'; label.className = 'lat';
     var actions = document.createElement('div'); actions.className = 'out-actions';
     var copy = document.createElement('button'); copy.id = 'revCopy'; copy.type = 'button'; copy.className = 'btn-copy';
-    copy.appendChild(document.createTextNode('⧉ '));
+    copy.appendChild(el.btnCopy.querySelector('.cp-ico').cloneNode(true));
     var copyLabel = document.createElement('span'); copy.appendChild(copyLabel);
     var out = document.createElement('div'); out.id = 'revOut'; out.setAttribute('dir', 'auto'); out.setAttribute('aria-live', 'polite');
     actions.appendChild(copy); head.appendChild(label); head.appendChild(actions);
