@@ -1,5 +1,5 @@
 /* Généré par tools/build.cjs. Met le site en cache pour qu'il fonctionne hors ligne. */
-const CACHE = "cls-web-8cf65b56e0";
+const CACHE = "cls-web-11ab08ef24";
 const FILES = [
   "./",
   "LICENSE",

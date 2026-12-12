@@ -32,6 +32,22 @@ let ok = 0, ko = 0; const ck = (n, c, d) => { if (c) { ok++; console.log('  OK  
     let b = await st(); ck('on peut la déplacer', Math.abs(b.x - (a.x - 300)) <= 2 && inside(b), { avant: a, apres: b });
     await mouse('mousePressed', b.x + 80, b.y + 16); await mouse('mouseMoved', 3000, 3000); await mouse('mouseReleased', 3000, 3000); await sleep(300);
     a = await st(); ck('elle ne sort pas de l’écran', inside(a), a);
+    const key = () => ev("Math.round(document.querySelector('#alphaBody .alpha-key').getBoundingClientRect().height)");
+    const grab = async (sel, dx) => { const p = await ev(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`); await mouse('mousePressed', p.x, p.y); await mouse('mouseMoved', p.x + dx, p.y); await mouse('mouseReleased', p.x + dx, p.y); await sleep(400); };
+    await ev("localStorage.removeItem('cls_kb_window')"); await open(); a = await st(); const k0 = await key();
+    await grab('.kb-grip-left', -160); b = await st(); const k1 = await key();
+    ck('poignée gauche : la fenêtre et les touches grandissent, bord droit fixe', b.w >= a.w + 100 && k1 > k0 && Math.abs((b.x + b.w) - (a.x + a.w)) <= 2 && inside(b), { a, b, k0, k1 });
+    await shot('keyboard-large.png');
+    await grab('.kb-grip-left', -900); b = await st(); ck('très grande : elle reste entièrement à l’écran', inside(b), b);
+    await open(); const c2 = await st(); ck('la taille est retenue après rechargement', Math.abs(c2.w - b.w) <= 2 && inside(c2), { b, c2 });
+    await grab('.kb-grip-right', -900); b = await st(); ck('poignée droite : elle rétrécit, jamais sous la taille minimale', b.w === 280 && inside(b), b);
+    await ev("document.querySelector('.kb-grip-right').focus()");
+    await br.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }, s); await sleep(300);
+    ck('au clavier : flèche droite agrandit', (await st()).w === 304);
+    const tb = await ev("(()=>{const r=document.querySelector('.kb-title').getBoundingClientRect();return {x:r.left+20,y:r.top+r.height/2}})()");
+    for (const n of [1, 2]) { await br.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: tb.x, y: tb.y, button: 'left', clickCount: n }, s); await br.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: tb.x, y: tb.y, button: 'left', clickCount: n }, s); }
+    await sleep(400); ck('double-clic sur le titre : taille d’origine', (await st()).w === 322);
+    a = await st();
     await click('.kb-close'); ck('✕ la ferme', !(await st()).open);
     await click('#alphaToggle'); b = await st(); ck('rouverte au même endroit', b.open && b.x === a.x && b.y === a.y, { a, b });
     await click('.kb-dock'); a = await st(); ck('⤓ la replace sous le résultat', a.open && !a.flot && a.x < a.cardR, a);
@@ -47,6 +63,9 @@ let ok = 0, ko = 0; const ck = (n, c, d) => { if (c) { ok++; console.log('  OK  
     await click('#btnShare'); ck('le menu « Partager » passe devant le clavier', (await front('#shareMenu')) === true);
     await click('#btnShare'); await click('#langBtn'); ck('le menu des langues aussi', (await front('#langMenu')) === true);
     await ev("document.querySelector('.lang-item[data-lang=\\\"ar\\\"]').click()"); await sleep(500); a = await st(); ck('arabe : clavier entièrement visible', a.open && a.flot && inside(a), a);
+    await ev("document.querySelector('.lang-item[data-lang=\\\"ce\\\"]').click()"); await sleep(500);
+    const titres = await ev("JSON.stringify(['.kb-detach','.kb-dock','.kb-close','.kb-grip-right'].map(q=>document.querySelector(q).getAttribute('aria-label')))");
+    ck('tchétchène : les quatre textes des boutons', titres === JSON.stringify(['Klaviatura djaxeca', 'Ƶamjaŋ k̇ela yuxayerzaye', 'Klaviatura djaç̇ovla', 'Dokqa daŋ']), titres);
     await ev("document.querySelector('.lang-item[data-lang=\\\"fr\\\"]').click()"); await sleep(300);
     await size(800, 700); await sleep(500); a = await st(); ck('fenêtre étroite (800) : les touches reviennent sous le résultat', a.open && !a.flot, a);
     await size(1000, 600); await ev("localStorage.removeItem('cls_kb_window')"); await open(); a = await st();

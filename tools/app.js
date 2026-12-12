@@ -496,23 +496,26 @@
   }
 
   // ---------- Clavier latin en fenêtre flottante (ordinateur) ----------
-  // Page assez large et souris : les touches s'ouvrent dans une petite fenêtre qu'on peut déplacer, fermer ou replacer
-  // sous le résultat. Sinon (téléphone, fenêtre étroite, ou clavier « replacé ») elles restent sous le résultat.
-  // Libellés : détacher, replacer, fermer. Tchétchène : anglais PROVISOIRE en attendant le texte de l'auteur.
+  // Page assez large et souris : les touches s'ouvrent dans une petite fenêtre qu'on peut déplacer, fermer, agrandir
+  // (poignées des coins du bas) ou replacer sous le résultat. Sinon (téléphone, fenêtre étroite, ou clavier « replacé »)
+  // elles restent sous le résultat.
+  // Libellés : détacher, replacer, fermer, agrandir. Tchétchène : textes de l'auteur (« agrandir » : celui de l'extension).
   var KB_LABEL = {
-    en: ['Detach the keyboard', 'Put it back below the result', 'Close the keyboard'],
-    fr: ['Détacher le clavier', 'Replacer sous le résultat', 'Fermer le clavier'],
-    ru: ['Открепить клавиатуру', 'Вернуть под результат', 'Закрыть клавиатуру'],
-    de: ['Tastatur lösen', 'Wieder unter das Ergebnis', 'Tastatur schließen'],
-    tr: ['Klavyeyi ayır', 'Sonucun altına geri koy', 'Klavyeyi kapat'],
-    es: ['Separar el teclado', 'Volver a ponerlo bajo el resultado', 'Cerrar el teclado'],
-    ar: ['فصل لوحة المفاتيح', 'إعادتها أسفل النتيجة', 'إغلاق لوحة المفاتيح']
+    ce: ['Klaviatura djaxeca', 'Ƶamjaŋ k̇ela yuxayerzaye', 'Klaviatura djaç̇ovla', 'Dokqa daŋ'],
+    en: ['Detach the keyboard', 'Put it back below the result', 'Close the keyboard', 'Resize the keyboard'],
+    fr: ['Détacher le clavier', 'Replacer sous le résultat', 'Fermer le clavier', 'Agrandir le clavier'],
+    ru: ['Открепить клавиатуру', 'Вернуть под результат', 'Закрыть клавиатуру', 'Изменить размер клавиатуры'],
+    de: ['Tastatur lösen', 'Wieder unter das Ergebnis', 'Tastatur schließen', 'Größe der Tastatur ändern'],
+    tr: ['Klavyeyi ayır', 'Sonucun altına geri koy', 'Klavyeyi kapat', 'Klavyeyi boyutlandır'],
+    es: ['Separar el teclado', 'Volver a ponerlo bajo el resultado', 'Cerrar el teclado', 'Cambiar el tamaño del teclado'],
+    ar: ['فصل لوحة المفاتيح', 'إعادتها أسفل النتيجة', 'إغلاق لوحة المفاتيح', 'تغيير حجم لوحة المفاتيح']
   };
   // Icône choisie par l'auteur : cadre, flèche, petit rectangle plein ; flèche inversée pour le retour dans la page
   var KB_ICON = '<svg class="kb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 19H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v3.5M7.5 8.5l5 5M12.5 8.8v4.7H7.8"/><rect x="12.5" y="14.5" width="10" height="6.5" rx="1.8"/></svg>';
   var KB_ICON_BACK = KB_ICON.replace('M7.5 8.5l5 5M12.5 8.8v4.7H7.8', 'M12.5 13.5l-5-5M7.5 13.2V8.5h4.7');
   var KB_MEDIA = window.matchMedia('(min-width: 900px) and (pointer: fine)');
-  var kb = null;   // { pref, home, bar, title, dock, close, detach, drag }
+  var KB_W = 322, KB_MIN = 280, KB_MAX = 680;
+  var kb = null;   // { pref: {docked, x, y, w}, home, bar, title, dock, close, detach, grips, drag }
 
   function kbFloating() { return !!kb && KB_MEDIA.matches && !kb.pref.docked; }
   function kbSave() { lsSet(LS.kb, JSON.stringify(kb.pref)); }
@@ -526,7 +529,7 @@
   function kbLabels() {
     if (!kb) return;
     var l = KB_LABEL[state.lang] || KB_LABEL.en;
-    [kb.detach, kb.dock, kb.close].forEach(function (b, i) { b.title = l[i]; b.setAttribute('aria-label', l[i]); });
+    [kb.detach, kb.dock, kb.close, kb.grips[1]].forEach(function (b, i) { b.title = l[i]; b.setAttribute('aria-label', l[i]); });
     kb.title.textContent = el.lblAlpha.textContent;
   }
 
@@ -539,9 +542,23 @@
     return { x: x, y: y };
   }
 
+  // Largeur voulue : les touches grandissent avec la fenêtre ; elle est réduite si elle ne tient pas à l'écran
+  function kbSize(width) {
+    var body = el.alphaBody;
+    var w = Math.round(Math.min(Math.max(KB_MIN, width), KB_MAX, document.documentElement.clientWidth - 12));
+    function set(v) {
+      body.style.width = v + 'px';
+      body.style.setProperty('--kb-key', Math.round((v - 57) / 7 * 0.95) + 'px');   // 57 = marges, bordure et 6 intervalles
+    }
+    set(w);
+    while (w > KB_W && body.offsetHeight > window.innerHeight - 12) { w -= 8; set(w); }
+    return w;
+  }
+
   // Sans position choisie : à droite de la carte s'il y a la place, sinon en bas à droite
   function kbPlace() {
     if (!kbFloating() || el.alphaBody.hidden || kb.drag) return;
+    kbSize(kb.pref.w || KB_W);
     if (typeof kb.pref.x === 'number' && typeof kb.pref.y === 'number') { kbPut(kb.pref.x, kb.pref.y); return; }
     var w = el.alphaBody.offsetWidth, W = document.documentElement.clientWidth, c = el.cardTranscriber.getBoundingClientRect();
     if (W - c.right >= w + 22) kbPut(c.right + 14, c.top);
@@ -556,7 +573,8 @@
       body.setAttribute('aria-labelledby', kb.title.id);
     } else {
       if (body.parentNode !== kb.home) kb.home.appendChild(body);
-      body.style.left = body.style.top = '';
+      body.style.left = body.style.top = body.style.width = '';
+      body.style.removeProperty('--kb-key');
       body.removeAttribute('role');
       body.removeAttribute('aria-labelledby');
     }
@@ -568,11 +586,12 @@
   }
 
   function initKeyboard() {
-    kb = { pref: { docked: false, x: null, y: null }, home: el.alphaToggle.parentNode, drag: null };
+    kb = { pref: { docked: false, x: null, y: null, w: null }, home: el.alphaToggle.parentNode, drag: null };
     try {
       var saved = JSON.parse(lsGet(LS.kb) || '{}');
       kb.pref.docked = !!saved.docked;
       if (typeof saved.x === 'number' && typeof saved.y === 'number') { kb.pref.x = saved.x; kb.pref.y = saved.y; }
+      if (typeof saved.w === 'number') kb.pref.w = saved.w;
     } catch (e) { /* préférence illisible : valeurs par défaut */ }
 
     kb.bar = document.createElement('div'); kb.bar.className = 'kb-bar';
@@ -581,6 +600,46 @@
     kb.close = kbButton('kb-close', '✕');
     kb.bar.appendChild(kb.title); kb.bar.appendChild(kb.dock); kb.bar.appendChild(kb.close);
     el.alphaBody.insertBefore(kb.bar, el.alphaBody.firstChild);
+    // Poignées d'agrandissement : coin droit (bord gauche fixe) et coin gauche (bord droit fixe)
+    var foot = document.createElement('div'); foot.className = 'kb-foot';
+    kb.grips = [-1, 1].map(function (side) {
+      var g = document.createElement('button');
+      g.type = 'button'; g.className = 'kb-grip ' + (side < 0 ? 'kb-grip-left' : 'kb-grip-right');
+      g.innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 1 1 13M13 7 7 13M13 12l-1 1"/></svg>';
+      if (side < 0) { g.tabIndex = -1; g.setAttribute('aria-hidden', 'true'); }
+      g.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        var r = el.alphaBody.getBoundingClientRect();
+        kb.drag = { size: side, sx: e.clientX, w: r.width, left: r.left, right: r.right, top: r.top };
+        g.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      g.addEventListener('pointermove', function (e) {
+        var d = kb.drag;
+        if (!d || d.size !== side) return;
+        var w = kbSize(d.w + side * (e.clientX - d.sx));
+        var p = kbPut(side < 0 ? d.right - w : d.left, d.top);
+        d.x = p.x; d.y = p.y; d.newW = w;
+      });
+      function end() {
+        var d = kb.drag;
+        if (d && d.newW) { kb.pref.w = d.newW; kb.pref.x = d.x; kb.pref.y = d.y; kbSave(); }
+        kb.drag = null;
+      }
+      g.addEventListener('pointerup', end);
+      g.addEventListener('pointercancel', end);
+      foot.appendChild(g);
+      return g;
+    });
+    // au clavier : flèches sur la poignée droite
+    kb.grips[1].addEventListener('keydown', function (e) {
+      var step = { ArrowRight: 24, ArrowDown: 24, ArrowLeft: -24, ArrowUp: -24 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      kb.pref.w = kbSize(el.alphaBody.offsetWidth + step);
+      kbSave(); kbPlace();
+    });
+    el.alphaBody.appendChild(foot);
     kb.detach = kbButton('kb-detach', KB_ICON);
     el.alphaCopy.parentNode.insertBefore(kb.detach, el.alphaCopy);
     // Sur la barre « Lettres latines », l'icône remplace le chevron quand le clavier s'ouvre en fenêtre
@@ -592,7 +651,7 @@
     kb.dock.addEventListener('click', function () { kb.pref.docked = true; kbSave(); kbApply(); });
     kb.detach.addEventListener('click', function () { kb.pref.docked = false; kbSave(); kbApply(); });
     kb.bar.addEventListener('dblclick', function (e) {
-      if (!e.target.closest('button')) { kb.pref.x = kb.pref.y = null; kbSave(); kbPlace(); }
+      if (!e.target.closest('button')) { kb.pref.x = kb.pref.y = kb.pref.w = null; kbSave(); kbPlace(); }   // position et taille d'origine
     });
     kb.bar.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 || e.target.closest('button')) return;
