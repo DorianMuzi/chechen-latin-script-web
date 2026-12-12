@@ -674,8 +674,8 @@
     var saved = lsGet(LS.alpha);
     setAlphaOpen(lc && (saved === null ? window.innerWidth >= 700 : saved === '1'), false);
   }
-  // Libellés du bouton ; tchétchène : anglais PROVISOIRE en attendant le texte de l'auteur
-  var SWAP_LABEL = { ce: 'Swap direction', en: 'Swap direction', fr: 'Inverser le sens', ru: 'Поменять', de: 'Tauschen', tr: 'Yönü değiştir', es: 'Cambiar dirección', ar: 'عكس الاتجاه' };
+  // Libellés du bouton ; tchétchène : texte de l'auteur
+  var SWAP_LABEL = { ce: 'Mettigaş xiyca', en: 'Swap direction', fr: 'Inverser le sens', ru: 'Поменять', de: 'Tauschen', tr: 'Yönü değiştir', es: 'Cambiar dirección', ar: 'عكس الاتجاه' };
 
   // Inverser : le résultat passe dans la saisie. Deux inversions sans rien modifier redonnent le texte d'origine
   // (la conversion n'est pas toujours réversible).

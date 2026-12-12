@@ -854,7 +854,7 @@ body.web .out-panel .btn-copy:active, body.web #alphaCopy:active { transform: sc
 body.web .out-panel #btnCopy.done { background: var(--brand-dark); }
 
 /* ---- Palette : touches en relief ---- */
-body.web .alpha-block { margin-top: 18px; padding-top: 16px; border-top: 1.5px dashed var(--border-dash); }
+body.web .alpha-block { margin-top: 14px; padding-top: 0; border-top: 0; }
 body.web .alpha-toggle {
   padding: 10px 14px; border-radius: 14px; background: var(--toggle-bg); color: var(--accent); font-size: 13.5px;
   transition: background .15s, color .15s;
