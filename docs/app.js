@@ -497,7 +497,7 @@
 
   // ---------- Clavier latin en fenêtre flottante (ordinateur) ----------
   // Page assez large et souris : les touches s'ouvrent dans une petite fenêtre qu'on peut déplacer, fermer, agrandir
-  // (poignées des coins du bas) ou replacer sous le résultat. Sinon (téléphone, fenêtre étroite, ou clavier « replacé »)
+  // (par ses bords ou ses coins) ou replacer sous le résultat. Sinon (téléphone, fenêtre étroite, ou clavier « replacé »)
   // elles restent sous le résultat.
   // Libellés : détacher, replacer, fermer, agrandir. Tchétchène : textes de l'auteur (« agrandir » : celui de l'extension).
   var KB_LABEL = {
@@ -515,7 +515,7 @@
   var KB_ICON_BACK = KB_ICON.replace('M7.5 8.5l5 5M12.5 8.8v4.7H7.8', 'M12.5 13.5l-5-5M7.5 13.2V8.5h4.7');
   var KB_MEDIA = window.matchMedia('(min-width: 900px) and (pointer: fine)');
   var KB_W = 322, KB_MIN = 280, KB_MAX = 680;
-  var kb = null;   // { pref: {docked, x, y, w}, home, bar, title, dock, close, detach, grips, drag }
+  var kb = null;   // { pref: {docked, x, y, w}, home, bar, title, dock, close, detach, size, press, drag, moved }
 
   function kbFloating() { return !!kb && KB_MEDIA.matches && !kb.pref.docked; }
   function kbSave() { lsSet(LS.kb, JSON.stringify(kb.pref)); }
@@ -529,7 +529,7 @@
   function kbLabels() {
     if (!kb) return;
     var l = KB_LABEL[state.lang] || KB_LABEL.en;
-    [kb.detach, kb.dock, kb.close, kb.grips[1]].forEach(function (b, i) { b.title = l[i]; b.setAttribute('aria-label', l[i]); });
+    [kb.detach, kb.dock, kb.close, kb.size].forEach(function (b, i) { b.title = l[i]; b.setAttribute('aria-label', l[i]); });
     kb.title.textContent = el.lblAlpha.textContent;
   }
 
@@ -573,7 +573,7 @@
       body.setAttribute('aria-labelledby', kb.title.id);
     } else {
       if (body.parentNode !== kb.home) kb.home.appendChild(body);
-      body.style.left = body.style.top = body.style.width = '';
+      body.style.left = body.style.top = body.style.width = body.style.cursor = '';
       body.style.removeProperty('--kb-key');
       body.removeAttribute('role');
       body.removeAttribute('aria-labelledby');
@@ -583,6 +583,77 @@
     kb.detach.hidden = floating || !KB_MEDIA.matches;
     showOut(!!el.input.value.trim());
     kbPlace();
+  }
+
+  // Comme une fenêtre de bureau, sans poignée visible : on la tire de n'importe où pour la déplacer (touches comprises :
+  // au-delà de quelques pixels c'est un déplacement, sinon un appui), par ses bords ou ses coins pour l'agrandir.
+  var KB_EDGE = 8, KB_CORNER = 20;
+  var KB_CURSOR = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
+
+  function kbWindow() {
+    var body = el.alphaBody;
+    function onScrollbar(e) {
+      return body.scrollHeight > body.clientHeight && e.clientX > body.getBoundingClientRect().left + body.clientLeft + body.clientWidth;
+    }
+    // bord ou coin sous le pointeur : '', 'n', 'se'…
+    function zone(e) {
+      if (e.target.closest('button') || onScrollbar(e)) return '';
+      var r = body.getBoundingClientRect();
+      var l = e.clientX - r.left, rt = r.right - e.clientX, t = e.clientY - r.top, b = r.bottom - e.clientY;
+      if ((l < KB_CORNER || rt < KB_CORNER) && (t < KB_CORNER || b < KB_CORNER)) return (t < KB_CORNER ? 'n' : 's') + (l < KB_CORNER ? 'w' : 'e');
+      return t < KB_EDGE ? 'n' : b < KB_EDGE ? 's' : l < KB_EDGE ? 'w' : rt < KB_EDGE ? 'e' : '';
+    }
+    function resize(p, dx, dy) {
+      var sx = p.zone.indexOf('e') >= 0 ? 1 : p.zone.indexOf('w') >= 0 ? -1 : 0;
+      var sy = p.zone.indexOf('s') >= 0 ? 1 : p.zone.indexOf('n') >= 0 ? -1 : 0;
+      var gx = sx * dx, gy = sy * dy * p.r.width / p.r.height;       // la hauteur suit la largeur
+      var grow = sx && sy ? (Math.abs(gx) > Math.abs(gy) ? gx : gy) : (sx ? gx : gy);
+      var w = kbSize(p.r.width + grow), h = body.offsetHeight;
+      kbPut(sx < 0 ? p.r.right - w : p.r.left, sy < 0 ? p.r.bottom - h : p.r.top);   // le côté opposé ne bouge pas
+    }
+    function end() {
+      var p = kb.drag;
+      kb.press = kb.drag = null;
+      body.classList.remove('kb-moving');
+      if (!p) return;
+      var r = body.getBoundingClientRect();
+      kb.pref.x = r.left; kb.pref.y = r.top;
+      if (p.zone) kb.pref.w = body.offsetWidth;
+      kbSave();
+      kb.moved = true;                                               // le relâchement ne doit pas taper de lettre
+      setTimeout(function () { kb.moved = false; }, 0);
+    }
+
+    // le focus reste dans la zone de saisie
+    body.addEventListener('mousedown', function (e) { if (kbFloating() && !onScrollbar(e)) e.preventDefault(); });
+    body.addEventListener('pointerdown', function (e) {
+      if (!kbFloating() || e.button !== 0 || onScrollbar(e)) return;
+      kb.press = { zone: zone(e), x: e.clientX, y: e.clientY, r: body.getBoundingClientRect(), id: e.pointerId };
+      if (kb.press.zone) body.setPointerCapture(e.pointerId);
+    });
+    body.addEventListener('pointermove', function (e) {
+      if (kbFloating() && !kb.press) body.style.cursor = KB_CURSOR[zone(e)] || '';
+    });
+    // sur toute la page : un geste rapide peut sortir de la fenêtre avant d'être reconnu comme un déplacement
+    window.addEventListener('pointermove', function (e) {
+      var p = kb.press;
+      if (!p || !kbFloating()) return;
+      if (!(e.buttons & 1)) { end(); return; }
+      var dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (!kb.drag) {
+        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+        kb.drag = p;
+        body.setPointerCapture(p.id);
+        if (!p.zone) body.classList.add('kb-moving');
+      }
+      if (p.zone) resize(p, dx, dy);
+      else kbPut(p.r.left + dx, p.r.top + dy);
+    });
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    body.addEventListener('click', function (e) {
+      if (kb.moved) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
   }
 
   function initKeyboard() {
@@ -600,46 +671,16 @@
     kb.close = kbButton('kb-close', '✕');
     kb.bar.appendChild(kb.title); kb.bar.appendChild(kb.dock); kb.bar.appendChild(kb.close);
     el.alphaBody.insertBefore(kb.bar, el.alphaBody.firstChild);
-    // Poignées d'agrandissement : coin droit (bord gauche fixe) et coin gauche (bord droit fixe)
-    var foot = document.createElement('div'); foot.className = 'kb-foot';
-    kb.grips = [-1, 1].map(function (side) {
-      var g = document.createElement('button');
-      g.type = 'button'; g.className = 'kb-grip ' + (side < 0 ? 'kb-grip-left' : 'kb-grip-right');
-      g.innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 1 1 13M13 7 7 13M13 12l-1 1"/></svg>';
-      if (side < 0) { g.tabIndex = -1; g.setAttribute('aria-hidden', 'true'); }
-      g.addEventListener('pointerdown', function (e) {
-        if (e.button !== 0) return;
-        var r = el.alphaBody.getBoundingClientRect();
-        kb.drag = { size: side, sx: e.clientX, w: r.width, left: r.left, right: r.right, top: r.top };
-        g.setPointerCapture(e.pointerId);
-        e.preventDefault();
-      });
-      g.addEventListener('pointermove', function (e) {
-        var d = kb.drag;
-        if (!d || d.size !== side) return;
-        var w = kbSize(d.w + side * (e.clientX - d.sx));
-        var p = kbPut(side < 0 ? d.right - w : d.left, d.top);
-        d.x = p.x; d.y = p.y; d.newW = w;
-      });
-      function end() {
-        var d = kb.drag;
-        if (d && d.newW) { kb.pref.w = d.newW; kb.pref.x = d.x; kb.pref.y = d.y; kbSave(); }
-        kb.drag = null;
-      }
-      g.addEventListener('pointerup', end);
-      g.addEventListener('pointercancel', end);
-      foot.appendChild(g);
-      return g;
-    });
-    // au clavier : flèches sur la poignée droite
-    kb.grips[1].addEventListener('keydown', function (e) {
+    // Redimensionner au clavier : bouton invisible tant qu'il n'a pas le focus (à la souris, ce sont les bords)
+    kb.size = kbButton('kb-size', '↔');
+    kb.size.addEventListener('keydown', function (e) {
       var step = { ArrowRight: 24, ArrowDown: 24, ArrowLeft: -24, ArrowUp: -24 }[e.key];
       if (!step) return;
       e.preventDefault();
       kb.pref.w = kbSize(el.alphaBody.offsetWidth + step);
       kbSave(); kbPlace();
     });
-    el.alphaBody.appendChild(foot);
+    el.alphaBody.appendChild(kb.size);
     kb.detach = kbButton('kb-detach', KB_ICON);
     el.alphaCopy.parentNode.insertBefore(kb.detach, el.alphaCopy);
     // Sur la barre « Lettres latines », l'icône remplace le chevron quand le clavier s'ouvre en fenêtre
@@ -653,24 +694,7 @@
     kb.bar.addEventListener('dblclick', function (e) {
       if (!e.target.closest('button')) { kb.pref.x = kb.pref.y = kb.pref.w = null; kbSave(); kbPlace(); }   // position et taille d'origine
     });
-    kb.bar.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0 || e.target.closest('button')) return;
-      var r = el.alphaBody.getBoundingClientRect();
-      kb.drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-      kb.bar.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    kb.bar.addEventListener('pointermove', function (e) {
-      if (!kb.drag) return;
-      var p = kbPut(e.clientX - kb.drag.dx, e.clientY - kb.drag.dy);
-      kb.drag.x = p.x; kb.drag.y = p.y;
-    });
-    function drop() {
-      if (kb.drag && typeof kb.drag.x === 'number') { kb.pref.x = kb.drag.x; kb.pref.y = kb.drag.y; kbSave(); }
-      kb.drag = null;
-    }
-    kb.bar.addEventListener('pointerup', drop);
-    kb.bar.addEventListener('pointercancel', drop);
+    kbWindow();
 
     // seulement au passage d'un mode à l'autre : sur téléphone, « resize » se déclenche rien qu'en faisant défiler
     if (KB_MEDIA.addEventListener) KB_MEDIA.addEventListener('change', kbApply);
