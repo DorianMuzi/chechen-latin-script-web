@@ -72,11 +72,11 @@
    'btnReport', 'lblReport', 'btnReportProblem', 'reportNote',
    'btnShare', 'lblShare', 'shareMenu', 'btnShareProject', 'shareMenuProject',
    'langBtn', 'langMenu', 'langFlag', 'langCode',
-   'alphaToggle', 'lblAlpha', 'alphaBody', 'btnSwap', 'lblSwap', 'cardTranscriber', 'alphaKeys', 'alphaShift', 'btnClear', 'lblClear', 'alphaCopy', 'lblAlphaCopy'
+   'alphaToggle', 'lblAlpha', 'alphaBody', 'btnSwap', 'lblSwap', 'cardTranscriber', 'alphaKeys', 'alphaShift', 'alphaLock', 'btnClear', 'lblClear', 'alphaCopy', 'lblAlphaCopy'
   ].forEach(function (id) { el[id] = document.getElementById(id); });
   el.langItems = Array.prototype.slice.call(document.querySelectorAll('.lang-item'));
 
-  var state = { lang: DEFAULT_LANGUAGE, shift: false, theme: 'auto', dir: 'cl' };   // cl : cyrillique → latin ; lc : latin → cyrillique
+  var state = { lang: DEFAULT_LANGUAGE, shift: false, lock: false, theme: 'auto', dir: 'cl' };   // cl : cyrillique → latin ; lc : latin → cyrillique
   var engineReady = null;
 
   // ---------- Langue ----------
@@ -164,6 +164,8 @@
     kbLabels();
     el.alphaShift.title = t.alphaShift;
     el.alphaShift.setAttribute('aria-label', t.alphaShift);
+    el.alphaLock.title = t.alphaLock;
+    el.alphaLock.setAttribute('aria-label', t.alphaLock);
     el.btnClear.title = t.alphaClear;
     el.btnClear.setAttribute('aria-label', t.alphaClear);
     el.lblClear.textContent = t.alphaClear;
@@ -397,7 +399,7 @@
   }
 
   // ---------- Palette : lettres latines (mêmes caractères que le moteur) ----------
-  function alphaChar(item) { return state.shift ? item.ch.toUpperCase() : item.ch; }
+  function alphaChar(item) { return (state.shift || state.lock) ? item.ch.toUpperCase() : item.ch; }
 
   function refreshAlphabet() {
     var buttons = el.alphaKeys.querySelectorAll('.alpha-key');
@@ -433,9 +435,12 @@
     refreshAlphabet();
   }
 
-  function setAlphaShift(on) {
-    state.shift = !!on;
+  // MAJ : la prochaine lettre seulement ; VERR : toutes les lettres, jusqu'à ce qu'on l'éteigne
+  function setAlphaCase(shift, lock) {
+    state.shift = !!shift;
+    state.lock = !!lock;
     el.alphaShift.setAttribute('aria-pressed', state.shift ? 'true' : 'false');
+    el.alphaLock.setAttribute('aria-pressed', state.lock ? 'true' : 'false');
     refreshAlphabet();
   }
 
@@ -462,7 +467,7 @@
     if (!b) return;
     hideSoftKeyboard();
     insertAlphaChar(alphaChar(ALPHABET[Number(b.dataset.idx)]));
-    if (state.shift) setAlphaShift(false); // majuscule à usage unique
+    if (state.shift) setAlphaCase(false, false); // MAJ ne vaut que pour une lettre
   }
 
   function onAlphaKeyKeydown(e) {
@@ -875,7 +880,7 @@
   function applyDirection() {
     var t = T[state.lang] || T[DEFAULT_LANGUAGE], lc = state.dir === 'lc';
     // « 1992 » désigne l'alphabet latin : il reste à côté de lui. En arabe (droite à gauche), la flèche pointe à gauche.
-    el.sub.textContent = lc ? t.lat + ' · 1992 ' + (state.lang === 'ar' ? '←' : '→') + ' ' + t.cyr : t.sub;
+    el.sub.textContent = lc ? t.lat + ' · 1992 ' + (state.lang === 'ar' ? '←' : '→') + ' ' + t.subCyr : t.sub;
     el.lblCyr.textContent = lc ? t.lat : t.cyr;
     el.lblLat.textContent = lc ? t.cyr : t.lat;
     el.input.placeholder = lc ? t.alphaPh : t.ph;
@@ -1012,19 +1017,21 @@
     el.alphaKeys.addEventListener('mousedown', function (e) { if (e.target.closest('.alpha-key')) e.preventDefault(); });
     el.alphaKeys.addEventListener('click', onAlphaKeyClick);
     el.alphaKeys.addEventListener('keydown', onAlphaKeyKeydown);
-    [el.alphaShift, el.alphaCopy, el.btnClear].forEach(function (b) {
+    [el.alphaShift, el.alphaLock, el.alphaCopy, el.btnClear].forEach(function (b) {
       b.addEventListener('mousedown', function (e) { e.preventDefault(); });
     });
-    // Bouton MAJ : une flèche dessinée (plus nette et plus grande que le caractère « ⇧ », qui est petit et fin selon la police)
-    el.alphaShift.innerHTML = '<svg class="shift-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.8 12.3h4.9v7.7h6.6v-7.7h4.9z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
-    el.alphaShift.addEventListener('click', function () { hideSoftKeyboard(); setAlphaShift(!state.shift); });
-    // MAJ large comme deux touches et aussi haute qu'elles : la taille des touches dépend de l'écran (et de la fenêtre
+    // sous verrouillage, MAJ revient aux minuscules
+    el.alphaShift.addEventListener('click', function () { hideSoftKeyboard(); setAlphaCase(!state.shift && !state.lock, false); });
+    el.alphaLock.addEventListener('click', function () { hideSoftKeyboard(); setAlphaCase(false, !state.lock); });
+    // MAJ et VERR larges comme deux touches et aussi haute qu'elles : la taille des touches dépend de l'écran (et de la fenêtre
     // flottante), on la reprend donc des deux premières touches à chaque changement de la palette
     if (window.ResizeObserver) new ResizeObserver(function () {
       var keys = el.alphaKeys.querySelectorAll('.alpha-key');
       if (keys.length < 2 || !keys[0].offsetWidth) return;   // palette repliée
-      el.alphaShift.style.width = (keys[1].offsetLeft - keys[0].offsetLeft + keys[1].offsetWidth) + 'px';
-      el.alphaShift.style.minHeight = keys[0].offsetHeight + 'px';
+      [el.alphaShift, el.alphaLock].forEach(function (b) {
+        b.style.width = (keys[1].offsetLeft - keys[0].offsetLeft + keys[1].offsetWidth) + 'px';
+        b.style.minHeight = keys[0].offsetHeight + 'px';
+      });
     }).observe(el.alphaKeys);
     el.alphaCopy.addEventListener('click', function () { hideSoftKeyboard(); copyText(el.input.value, el.alphaCopy); });
     el.btnClear.addEventListener('click', function () {

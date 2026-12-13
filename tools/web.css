@@ -209,6 +209,10 @@ body.web .alpha-field-actions .btn-copy { font-weight: 700; }
 body.web .alpha-shift { height: 34px; min-width: 40px; border-radius: 10px; border-width: 1.5px; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; }
 body.web .alpha-shift .shift-ico { width: 22px; height: 22px; display: block; }
 body.web .alpha-shift[aria-pressed="true"] .shift-ico path { fill: currentColor; }
+/* MAJ et VERR côte à côte à gauche (un peu plus étroits si la place manque), « Copier » à droite */
+body.web .alpha-field-actions { justify-content: flex-start; gap: 8px; }
+body.web .alpha-field-actions #alphaCopy { margin-inline-start: auto; flex: none; }
+body.web .alpha-field-actions .kb-detach:not([hidden]) ~ #alphaCopy { margin-inline-start: 0; }
 body.web .alpha-keys { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin-top: 14px; }
 body.web .alpha-key {
   height: 48px; border-radius: 13px; font-size: 19px; font-weight: 400;
