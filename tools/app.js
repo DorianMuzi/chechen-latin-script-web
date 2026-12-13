@@ -1023,16 +1023,6 @@
     // sous verrouillage, MAJ revient aux minuscules
     el.alphaShift.addEventListener('click', function () { hideSoftKeyboard(); setAlphaCase(!state.shift && !state.lock, false); });
     el.alphaLock.addEventListener('click', function () { hideSoftKeyboard(); setAlphaCase(false, !state.lock); });
-    // MAJ et VERR larges comme deux touches et aussi haute qu'elles : la taille des touches dépend de l'écran (et de la fenêtre
-    // flottante), on la reprend donc des deux premières touches à chaque changement de la palette
-    if (window.ResizeObserver) new ResizeObserver(function () {
-      var keys = el.alphaKeys.querySelectorAll('.alpha-key');
-      if (keys.length < 2 || !keys[0].offsetWidth) return;   // palette repliée
-      [el.alphaShift, el.alphaLock].forEach(function (b) {
-        b.style.width = (keys[1].offsetLeft - keys[0].offsetLeft + keys[1].offsetWidth) + 'px';
-        b.style.minHeight = keys[0].offsetHeight + 'px';
-      });
-    }).observe(el.alphaKeys);
     el.alphaCopy.addEventListener('click', function () { hideSoftKeyboard(); copyText(el.input.value, el.alphaCopy); });
     el.btnClear.addEventListener('click', function () {
       el.input.value = '';

@@ -207,11 +207,13 @@ body.web .alpha-body { margin-top: 12px; }
 body.web .alpha-field-actions { margin: 0 0 8px; }
 body.web .alpha-field-actions .btn-copy { font-weight: 700; }
 body.web .alpha-shift { height: 34px; min-width: 40px; border-radius: 10px; border-width: 1.5px; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; }
-body.web .alpha-shift .shift-ico { width: 22px; height: 22px; display: block; }
+body.web .alpha-shift .shift-ico { width: 20px; height: 20px; display: block; }
 body.web .alpha-shift[aria-pressed="true"] .shift-ico path { fill: currentColor; }
-/* MAJ et VERR côte à côte à gauche (un peu plus étroits si la place manque), « Copier » à droite */
-body.web .alpha-field-actions { justify-content: flex-start; gap: 8px; }
-body.web .alpha-field-actions #alphaCopy { margin-inline-start: auto; flex: none; }
+/* MAJ et VERR compacts côte à côte à gauche, « Copier » à droite : une ligne fine, tout à la même hauteur
+   (au doigt, les règles « écran tactile » plus bas portent les trois à 44 px réels) */
+body.web .alpha-field-actions { justify-content: flex-start; gap: 6px; }
+body.web .alpha-field-actions #alphaCopy { margin-inline-start: auto; flex: none; height: 34px; }
+body.web .alpha-field-actions .kb-detach { height: 34px; }
 body.web .alpha-field-actions .kb-detach:not([hidden]) ~ #alphaCopy { margin-inline-start: 0; }
 body.web .alpha-keys { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin-top: 14px; }
 body.web .alpha-key {
@@ -326,7 +328,7 @@ body.web button, body.web a, body.web .alpha-key, body.web .rev-w { touch-action
   body.web .lang-btn { min-height: 44px; }
   body.web .out-panel .btn-copy, body.web #alphaCopy, body.web .alpha-field-actions .btn-copy { min-height: 44px; padding: 10px 16px; }
   body.web .alpha-shift { min-width: 48px; height: 44px; }
-  body.web .alpha-shift .shift-ico { width: 27px; height: 27px; }
+  body.web .alpha-shift .shift-ico { width: 23px; height: 23px; }
   body.web .rev-w { display: inline-block; padding: 9px 3px; margin: 0 -2px; }
   body.web .lang-item { min-height: 46px; }
   body.web .web-foot a, body.web .web-link { display: inline-block; padding: 14px 5px; }
@@ -350,7 +352,7 @@ body.web button, body.web a, body.web .alpha-key, body.web .rev-w { touch-action
     body.web .lang-btn { min-height: 52px; }
     body.web .out-panel .btn-copy, body.web #alphaCopy, body.web .alpha-field-actions .btn-copy { min-height: 52px; }
     body.web .alpha-shift { min-width: 56px; height: 52px; }
-    body.web .alpha-shift .shift-ico { width: 30px; height: 30px; }
+    body.web .alpha-shift .shift-ico { width: 26px; height: 26px; }
     body.web .misal-hint { min-height: 52px; }
     body.web .lang-item { min-height: 54px; }
     body.web .alpha-toggle { min-height: 56px; }
