@@ -237,8 +237,8 @@ body.web .alpha-sep { margin: 4px 0; background: var(--border-card); }
   background: var(--note-bg); border: 1px solid var(--border-field);
   font: 600 13px/1.45 'Hanken Grotesk', 'Noto Sans', sans-serif; color: var(--accent);
 }
-/* logo vectoriel du bandeau (mêmes flèches que l'extension) */
-body.web .banner .logo { width: 64px; height: 52px; margin: 0 6px 0 2px; }
+/* logo vectoriel du bandeau (le même que l'extension) */
+body.web .banner .logo { width: 54px; height: 54px; margin: 0 6px 0 2px; }
 /* sélecteur de thème (automatique / clair / sombre) sous le pied de page */
 .web-theme { display: flex; justify-content: center; margin: 14px 0 8px; }
 .web-note[hidden] { display: none; }
@@ -266,7 +266,7 @@ body.web .banner .logo { width: 64px; height: 52px; margin: 0 6px 0 2px; }
 @container (max-width: 205px) { body.web .banner .name-script { display: none; } }
 @media (max-width: 480px) {
   body.web .banner img { width: 44px; height: 44px; padding: 5px; }
-  body.web .banner .logo { width: 46px; height: 38px; margin: 0 4px 0 0; }
+  body.web .banner .logo { width: 40px; height: 40px; margin: 0 4px 0 0; }
   body.web .banner .name-cap { font-size: 15px; letter-spacing: .06em; }
   body.web .banner .name-script { font-size: 21px; }
   body.web .lang-btn { height: 32px; padding: 0 8px 0 7px; }
