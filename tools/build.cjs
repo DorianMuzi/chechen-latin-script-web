@@ -56,7 +56,7 @@ const ALPHABET = vm.runInNewContext('(' + take(/const ALPHABET = (\[[\s\S]*?\n\]
 // Les textes propres à l'extension (description, signalement, raccourcis…) ne sont pas repris
 const KEEP = ['sub', 'lang', 'cyr', 'lat', 'misal', 'copy', 'ph', 'report', 'reportProblem', 'aboutVersion', 'aboutLicense', 'aboutContact',
   'alpha', 'alphaPh', 'alphaShift', 'alphaLock', 'alphaSpace', 'alphaBack', 'subCyr', 'alphaClear', 'alphaEng', 'alphaW', 'theme', 'themeAuto', 'themeLight', 'themeDark',
-  'share', 'shareLink', 'shareProject', 'shareMore'];
+  'share', 'shareLink', 'shareProject', 'shareMore', 'copyBoth'];
 const T2 = {};
 Object.keys(T).forEach((l) => { T2[l] = {}; KEEP.forEach((k) => { if (!(k in T[l])) throw new Error('Clé manquante ' + l + '.' + k); T2[l][k] = T[l][k]; }); });
 // ---- formulaires de retour (un formulaire Google par langue) : repris de background.js de l'extension

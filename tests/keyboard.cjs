@@ -75,8 +75,8 @@ let ok = 0, ko = 0; const ck = (n, c, d) => { if (c) { ok++; console.log('  OK  
     await click('#btnSwap'); ck('inverser vers cyrillique → latin la cache', !(await st()).open);
     await click('#btnSwap'); a = await st(); ck('retour en latin : elle revient', a.open && a.flot, a);
     const front = async (menu) => ev(`(()=>{const m=document.querySelector('${menu}');if(!m||m.hidden)return null;const r=m.getBoundingClientRect(),b=document.getElementById('alphaBody');const br=b.getBoundingClientRect();b.style.left=Math.max(6,r.left)+'px';b.style.top=Math.max(6,r.top)+'px';const h=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(20,r.height/2));return !!h&&m.contains(h)})()`);
-    await click('#btnShare'); ck('le menu « Partager » passe devant le clavier', (await front('#shareMenu')) === true);
-    await click('#btnShare'); await click('#langBtn'); ck('le menu des langues aussi', (await front('#langMenu')) === true);
+    await click('#btnMore'); await click('#btnShare'); ck('le menu « Partager » passe devant le clavier', (await front('#shareMenu')) === true);
+    await click('#btnMore'); await click('#langBtn'); ck('le menu des langues aussi', (await front('#langMenu')) === true);
     await ev("document.querySelector('.lang-item[data-lang=\\\"ar\\\"]').click()"); await sleep(500); a = await st(); ck('arabe : clavier entièrement visible', a.open && a.flot && inside(a), a);
     await ev("document.querySelector('.lang-item[data-lang=\\\"ce\\\"]').click()"); await sleep(500);
     const titres = await ev("JSON.stringify(['.kb-detach','.kb-dock','.kb-close','.kb-size'].map(q=>document.querySelector(q).getAttribute('aria-label')))");

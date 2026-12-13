@@ -50,9 +50,11 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
       await ev(s, "document.getElementById('langBtn').click()"); await sleep(250);
       sm = await small(s); ck('menu des langues ouvert : lignes d\'au moins 44 px', sm.length === 0, sm.map((x) => `${x.t}[${x.txt}] ${x.w}x${x.h}`).join(' | '));
       await ev(s, "document.getElementById('langBtn').click()"); await sleep(200);
+      await ev(s, "document.getElementById('btnMore').click()"); await sleep(300);
+      sm = await small(s); ck('menu du résultat ouvert : lignes d\'au moins 44 px', sm.length === 0, sm.map((x) => `${x.t}[${x.txt}] ${x.w}x${x.h}`).join(' | '));
       await ev(s, "navigator.share=undefined;document.getElementById('btnShare').click()"); await sleep(300);
       sm = await small(s); ck('menu de partage ouvert : lignes d\'au moins 44 px', sm.length === 0, sm.map((x) => `${x.t}[${x.txt}] ${x.w}x${x.h}`).join(' | '));
-      await ev(s, "document.getElementById('btnShare').click()");
+      await ev(s, "document.getElementById('btnMore').click()");
       const g = JSON.parse(await ev(s, "JSON.stringify((()=>{const m=(i)=>{const r=document.getElementById(i).getBoundingClientRect();return r.top+r.height/2};return {sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,out:document.getElementById('output').textContent,head:Math.abs(m('lblCyr')-m('btnSwap'))}})())"));
       ck('latin → cyrillique : résultat présent, en-tête sur une ligne, pas de défilement horizontal', g.sw <= g.cw && g.head < 8 && g.out === 'шарах мотт эзар Нохчийн', JSON.stringify(g));
       const keys = JSON.parse(await ev(s, "JSON.stringify((()=>{const k=[...document.querySelectorAll('.alpha-key')].map(e=>e.getBoundingClientRect());const ar=document.getElementById('alphaKeys').getBoundingClientRect();return {n:k.length,minW:Math.round(Math.min(...k.map(r=>r.width))),minH:Math.round(Math.min(...k.map(r=>r.height))),areaH:Math.round(ar.height),cols:Math.round(ar.width/(k[0].width+6))}})())"));

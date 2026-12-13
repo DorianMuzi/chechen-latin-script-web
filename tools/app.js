@@ -72,9 +72,9 @@
    'btnReport', 'lblReport', 'btnReportProblem', 'reportNote',
    'btnShare', 'lblShare', 'shareMenu', 'btnShareProject', 'shareMenuProject',
    'langBtn', 'langMenu', 'langFlag', 'langCode',
-   'alphaToggle', 'lblAlpha', 'alphaBody', 'btnSwap', 'lblSwap', 'cardTranscriber', 'alphaKeys', 'alphaShift', 'alphaLock', 'btnClear', 'lblClear', 'alphaCopy', 'lblAlphaCopy'
+   'alphaToggle', 'lblAlpha', 'alphaBody', 'btnSwap', 'lblSwap', 'cardTranscriber', 'alphaKeys', 'alphaShift', 'alphaLock', 'btnClear', 'lblClear', 'alphaCopy', 'lblAlphaCopy', 'btnMore', 'btnCopyBoth', 'lblCopyBoth', 'btnShareBack', 'lblShareBack', 'shareRow'
   ].forEach(function (id) { el[id] = document.getElementById(id); });
-  el.langItems = Array.prototype.slice.call(document.querySelectorAll('.lang-item'));
+  el.langItems = Array.prototype.slice.call(document.querySelectorAll('.lang-item[data-lang]'));
 
   var state = { lang: DEFAULT_LANGUAGE, shift: false, lock: false, theme: 'auto', dir: 'cl' };   // cl : cyrillique → latin ; lc : latin → cyrillique
   var engineReady = null;
@@ -170,6 +170,8 @@
     el.btnClear.setAttribute('aria-label', t.alphaClear);
     el.lblClear.textContent = t.alphaClear;
     el.lblAlphaCopy.textContent = t.copy;
+    el.alphaCopy.title = t.copy + ' · ' + t.lat;   // ce bouton copie le texte latin, pas le résultat
+    el.alphaCopy.setAttribute('aria-label', el.alphaCopy.title);
     var privacy = STATS_CODE ? PRIVACY_STATS : PRIVACY;
     // Tchétchène : titre court (« Confidentialité ») au-dessus de la phrase
     var ptitle = STATS_CODE ? PRIVACY_TITLE[state.lang] : '';
@@ -289,7 +291,7 @@
   function showOut(show) {
     // Touches ouvertes : le cadre reste affiché même vide, sinon elles descendent sous le doigt à la première lettre
     var on = show || (state.dir === 'lc' && !el.alphaBody.hidden && !kbFloating());   // en fenêtre, les touches ne bougent pas
-    [el.btnReport, el.btnShare, el.btnCopy].forEach(function (b) { if (b) b.disabled = !show; });
+    [el.btnReport, el.btnShare, el.btnCopy, el.btnCopyBoth, el.btnMore].forEach(function (b) { if (b) b.disabled = !show; });
     // le menu de partage déborde du bloc : tant que le résultat est affiché, rien n'est rogné (replié : masqué comme avant)
     el.outBlock.style.overflow = on ? 'visible' : 'hidden';
     if (!show) closeShareMenu(false);
@@ -311,6 +313,7 @@
   function run() {
     var value = el.input.value;
     el.btnClear.hidden = !value;
+    el.alphaCopy.hidden = !value || state.dir !== 'lc';
     if (!value.trim()) {
       el.output.textContent = '';
       showOut(false);
@@ -604,6 +607,7 @@
     var l = KB_LABEL[state.lang] || KB_LABEL.en;
     [kb.detach, kb.dock, kb.close, kb.size].forEach(function (b, i) { b.title = l[i]; b.setAttribute('aria-label', l[i]); });
     kb.title.textContent = el.lblAlpha.textContent;
+    if (kb.copyLbl) kb.copyLbl.textContent = (T[state.lang] || T[DEFAULT_LANGUAGE]).copy;
   }
 
   function kbPut(x, y) {
@@ -755,7 +759,14 @@
     });
     el.alphaBody.appendChild(kb.size);
     kb.detach = kbButton('kb-detach', KB_ICON);
-    el.alphaCopy.parentNode.insertBefore(kb.detach, el.alphaCopy);
+    var row = el.alphaShift.parentNode;
+    row.appendChild(kb.detach);
+    kb.copy = document.createElement('button'); kb.copy.type = 'button'; kb.copy.id = 'kbCopy'; kb.copy.className = 'btn-copy';
+    kb.copy.appendChild(el.alphaCopy.querySelector('.cp-ico').cloneNode(true));
+    kb.copyLbl = document.createElement('span'); kb.copy.appendChild(kb.copyLbl);
+    kb.copy.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    kb.copy.addEventListener('click', function () { copyText(el.input.value, kb.copy); });
+    row.appendChild(kb.copy);
     // Sur la barre « Lettres latines », l'icône remplace le chevron quand le clavier s'ouvre en fenêtre
     el.alphaToggle.insertAdjacentHTML('beforeend', KB_ICON.replace('kb-ico', 'kb-ico kb-chev'));
 
@@ -816,6 +827,7 @@
     shareOpen = null;
     menuHide(o.menu);   // (le décalage horizontal est remis à zéro à la prochaine ouverture, par placeShareMenu)
     o.button.setAttribute('aria-expanded', 'false');
+    el.btnShare.setAttribute('aria-expanded', 'false');
     if (returnFocus) o.button.focus();
   }
 
@@ -835,10 +847,7 @@
     if (dx) menu.style.transform = 'translateX(' + Math.round(dx) + 'px)';
   }
 
-  function openShareMenu(kind, button, menu) {
-    closeShareMenu(false);
-    closeLangMenu(false);
-    menu.textContent = '';
+  function fillShare(box, kind) {
     shareItems(kind).forEach(function (it, idx) {
       var b = document.createElement('button');
       b.style.setProperty('--i', String(idx));
@@ -865,13 +874,68 @@
           closeShareMenu(false);
         }
       });
-      menu.appendChild(b);
+      box.appendChild(b);
     });
+  }
+
+  function openShareMenu(kind, button, menu) {
+    closeShareMenu(false);
+    closeLangMenu(false);
+    menu.textContent = '';
+    fillShare(menu, kind);
     button.setAttribute('aria-expanded', 'true');
     shareOpen = { menu: menu, button: button, kind: kind };
     menuShow(menu, function () { placeShareMenu(menu, button); });
     var first = menu.querySelector('.share-item');
     if (first) first.focus();
+  }
+
+  function openMoreMenu() {
+    closeShareMenu(false);
+    closeLangMenu(false);
+    el.shareMenu.classList.remove('sharing');
+    el.shareRow.textContent = '';
+    el.shareRow.hidden = true;
+    el.btnShare.setAttribute('aria-expanded', 'false');
+    el.btnMore.setAttribute('aria-expanded', 'true');
+    shareOpen = { menu: el.shareMenu, button: el.btnMore, kind: 'result' };
+    menuShow(el.shareMenu, function () { placeShareMenu(el.shareMenu, el.btnMore); });
+    el.btnCopyBoth.focus();
+  }
+
+  // « Partager » dans le menu : sur téléphone, le menu du système ; sinon les réseaux prennent la place des trois choix
+  function showShareView() {
+    var d = shareData('result');
+    if (!d.text) return;
+    if (nativeShareWanted()) {
+      closeShareMenu(false);
+      try { navigator.share({ title: 'Chechen Latin Script', text: d.text, url: d.url }).catch(function () { /* annulé par la personne */ }); } catch (e) { /* menu du système indisponible */ }
+      return;
+    }
+    el.shareRow.textContent = '';
+    fillShare(el.shareRow, 'result');
+    el.shareRow.hidden = false;
+    el.shareMenu.classList.add('sharing');
+    el.btnShare.setAttribute('aria-expanded', 'true');
+    placeShareMenu(el.shareMenu, el.btnMore);
+    var first = el.shareRow.querySelector('.share-item');
+    if (first) first.focus();
+  }
+
+  function hideShareView() {
+    el.shareRow.hidden = true;
+    el.shareMenu.classList.remove('sharing');
+    el.btnShare.setAttribute('aria-expanded', 'false');
+    placeShareMenu(el.shareMenu, el.btnMore);
+    el.btnShare.focus();
+  }
+
+  // le texte de départ puis sa conversion (une ligne vide entre les deux s'ils ont plusieurs lignes)
+  function copyBoth() {
+    var source = el.input.value.trim(), result = el.output.textContent.trim();
+    if (!source || !result) return;
+    copyText(source + (/\n/.test(source + result) ? '\n\n' : '\n') + result, el.btnCopyBoth);
+    setTimeout(function () { if (shareOpen && shareOpen.menu === el.shareMenu) closeShareMenu(true); }, 700);
   }
 
   function onShareClick(kind, button, menu) {
@@ -893,27 +957,40 @@
     var lbl = s.share;
     el.btnShare.title = lbl;
     el.btnShare.setAttribute('aria-label', lbl);
+    el.lblShareBack.textContent = s.share;
+    el.lblCopyBoth.textContent = (T[state.lang] || T[DEFAULT_LANGUAGE]).copyBoth;
+    el.btnMore.title = s.more;
+    el.btnMore.setAttribute('aria-label', s.more);
     el.btnShareProject.title = s.project;
     closeShareMenu(false);
   }
 
   function initShare() {
-    el.btnShare.addEventListener('click', function () { onShareClick('result', el.btnShare, el.shareMenu); });
+    el.btnMore.addEventListener('click', function () { if (shareOpen && shareOpen.menu === el.shareMenu) closeShareMenu(false); else openMoreMenu(); });
+    el.btnCopyBoth.addEventListener('click', copyBoth);
+    el.btnShare.addEventListener('click', showShareView);
+    el.btnShareBack.addEventListener('click', hideShareView);
+    el.btnReport.addEventListener('click', function () { closeShareMenu(false); });
     el.btnShareProject.addEventListener('click', function () { onShareClick('project', el.btnShareProject, el.shareMenuProject); });
     [el.shareMenu, el.shareMenuProject].forEach(function (menu) {
       menu.addEventListener('keydown', function (e) {
-        var items = Array.prototype.slice.call(menu.querySelectorAll('.share-item'));
+        // seulement les lignes affichées (les trois choix, ou « retour » et les réseaux)
+        var items = Array.prototype.slice.call(menu.querySelectorAll('.lang-item')).filter(function (x) { return x.getClientRects().length; });
         var i = items.indexOf(document.activeElement), n = items.length;
+        var sharing = menu.classList.contains('sharing');
+        var back = state.lang === 'ar' ? 'ArrowRight' : 'ArrowLeft', forward = state.lang === 'ar' ? 'ArrowLeft' : 'ArrowRight';
         if (!n) return;
         if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % n].focus(); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + n) % n].focus(); }
         else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
         else if (e.key === 'End') { e.preventDefault(); items[n - 1].focus(); }
+        else if (sharing && (e.key === 'Escape' || e.key === back)) { e.preventDefault(); e.stopPropagation(); hideShareView(); }
+        else if (e.key === forward && document.activeElement === el.btnShare) { e.preventDefault(); showShareView(); }
         else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeShareMenu(true); }
         else if (e.key === 'Tab') { closeShareMenu(false); }
       });
     });
-    [el.btnShare, el.btnShareProject].forEach(function (b) {
+    [el.btnMore, el.btnShareProject].forEach(function (b) {
       b.addEventListener('keydown', function (e) {
         if (e.key === 'ArrowDown' && !shareOpen) { e.preventDefault(); b.click(); }
       });

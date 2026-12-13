@@ -507,13 +507,13 @@
     .alpha-field-actions .btn-copy { padding: 2px 0; }
     .alpha-field-actions .btn-copy.done { color: var(--link); }
     /* Les deux boutons « Copier » de la palette (champ latin et résultat cyrillique) : même pastille */
-    .alpha-field-actions #alphaCopy, .rev-head #revCopy {
+    .alpha-field-actions #kbCopy, .rev-head #revCopy {
       padding: 4px 11px; border: 1px solid var(--accent-border); background: var(--pill-soft); color: var(--accent);
       border-radius: 999px; font-weight: 700; transition: background .15s, color .15s, transform .08s;
     }
-    .alpha-field-actions #alphaCopy:hover, .rev-head #revCopy:hover { background: var(--n-surface); color: var(--link); }
-    .alpha-field-actions #alphaCopy:active, .rev-head #revCopy:active { transform: scale(.96); }
-    .alpha-field-actions #alphaCopy.done, .rev-head #revCopy.done { color: var(--link); }
+    .alpha-field-actions #kbCopy:hover, .rev-head #revCopy:hover { background: var(--n-surface); color: var(--link); }
+    .alpha-field-actions #kbCopy:active, .rev-head #revCopy:active { transform: scale(.96); }
+    .alpha-field-actions #kbCopy.done, .rev-head #revCopy.done { color: var(--link); }
     /* Écrire en latin → cyrillique (2.8) : résultat sous le champ « Lettres latines » ; les mots douteux se changent au clic */
     .rev-block { margin-top: 10px; border: 1px solid var(--accent-border); background: var(--accent-tint); border-radius: 12px; padding: 8px 12px 10px; }
     .rev-block[hidden] { display: none; }
@@ -843,18 +843,18 @@ body.web .out-head .lat { font-size: 13px; color: var(--accent-strong); letter-s
 body.web #output { max-height: none; overflow-y: visible; font: 700 clamp(20px, 5vw, 25px)/1.5 'Noto Sans', sans-serif; color: var(--accent-strong); }
 body.web .out-head { flex-wrap: wrap; gap: 8px; }
 body.web .out-actions { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-body.web .out-panel .btn-copy, body.web #alphaCopy {
+body.web .out-panel .btn-copy, body.web #kbCopy {
   padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
   border: 1.5px solid var(--accent-border); background: var(--btn-soft); color: var(--accent);
   transition: background .15s, color .15s, transform .08s, box-shadow .15s;
 }
-body.web .out-panel .btn-copy:hover, body.web #alphaCopy:hover { background: var(--surface); color: var(--brand); }
+body.web .out-panel .btn-copy:hover, body.web #kbCopy:hover { background: var(--surface); color: var(--brand); }
 body.web .out-panel #btnCopy {
   background: linear-gradient(160deg, var(--brand-light), var(--brand-dark)); color: var(--on-brand); border-color: transparent;
   box-shadow: 0 6px 14px rgba(var(--cossack-rgb), .30);
 }
 body.web .out-panel #btnCopy:hover { filter: brightness(1.07); color: var(--on-brand); }
-body.web .out-panel .btn-copy:active, body.web #alphaCopy:active { transform: scale(.96); }
+body.web .out-panel .btn-copy:active, body.web #kbCopy:active { transform: scale(.96); }
 body.web .out-panel #btnCopy.done { background: var(--brand-dark); }
 
 /* ---- Palette : touches en relief ---- */
@@ -874,9 +874,9 @@ body.web .alpha-shift[aria-pressed="true"] .shift-ico path { fill: currentColor;
 /* MAJ et VERR compacts côte à côte à gauche, « Copier » à droite : une ligne fine, tout à la même hauteur
    (au doigt, les règles « écran tactile » plus bas portent les trois à 44 px réels) */
 body.web .alpha-field-actions { justify-content: flex-start; gap: 6px; }
-body.web .alpha-field-actions #alphaCopy { margin-inline-start: auto; flex: none; height: 34px; }
+body.web .alpha-field-actions #kbCopy { margin-inline-start: auto; flex: none; height: 34px; }
 body.web .alpha-field-actions .kb-detach { height: 34px; }
-body.web .alpha-field-actions .kb-detach:not([hidden]) ~ #alphaCopy { margin-inline-start: 0; }
+body.web #alphaBody:not(.flot) #kbCopy { display: none; }   /* sous la saisie, le « Copier » du haut suffit */
 body.web .alpha-keys { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin-top: 14px; }
 body.web .alpha-key {
   height: 48px; border-radius: 13px; font-size: 19px; font-weight: 400;
@@ -932,7 +932,7 @@ body.web .banner .logo { width: 64px; height: 52px; margin: 0 6px 0 2px; }
   body.web .banner .name-cap { font-size: 15px; letter-spacing: .06em; }
   body.web .banner .name-script { font-size: 21px; }
   body.web .lang-btn { height: 32px; padding: 0 8px 0 7px; }
-  body.web .out-panel .btn-copy, body.web #alphaCopy { padding: 7px 11px; }
+  body.web .out-panel .btn-copy, body.web #kbCopy { padding: 7px 11px; }
   body.web .lang-btn #langCode { display: none; } /* sur téléphone : drapeau seul (le nom de la langue est dans le menu) */
   body.web .card-transcriber { padding: 16px; border-radius: 20px; }
   body.web textarea#input { font-size: 19px; }
@@ -988,7 +988,7 @@ body.web button, body.web a, body.web .alpha-key, body.web .rev-w { touch-action
   .theme-seg { --sw: 48px; --sh: 44px; }
   .theme-seg button svg { width: 19px; height: 19px; }
   body.web .lang-btn { min-height: 44px; }
-  body.web .out-panel .btn-copy, body.web #alphaCopy, body.web .alpha-field-actions .btn-copy { min-height: 44px; padding: 10px 16px; }
+  body.web .out-panel .btn-copy, body.web #kbCopy, body.web .alpha-field-actions .btn-copy { min-height: 44px; padding: 10px 16px; }
   body.web .alpha-shift { min-width: 48px; height: 44px; }
   body.web .alpha-shift .shift-ico { width: 23px; height: 23px; }
   body.web .rev-w { display: inline-block; padding: 9px 3px; margin: 0 -2px; }
@@ -1012,7 +1012,7 @@ body.web button, body.web a, body.web .alpha-key, body.web .rev-w { touch-action
     /* les zones à toucher gardent 44 px réels malgré le zoom (44 / 0,85 ≈ 52) */
     .theme-seg { --sw: 56px; --sh: 52px; }
     body.web .lang-btn { min-height: 52px; }
-    body.web .out-panel .btn-copy, body.web #alphaCopy, body.web .alpha-field-actions .btn-copy { min-height: 52px; }
+    body.web .out-panel .btn-copy, body.web #kbCopy, body.web .alpha-field-actions .btn-copy { min-height: 52px; }
     body.web .alpha-shift { min-width: 56px; height: 52px; }
     body.web .alpha-shift .shift-ico { width: 26px; height: 26px; }
     body.web .misal-hint { min-height: 52px; }
@@ -1062,7 +1062,7 @@ body:not(.web) .kb-size, .alpha-body:not(.flot) .kb-size { display: none; }
 .kb-btn:hover { color: var(--brand); }
 .kb-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .kb-btn[hidden] { display: none; }
-.kb-detach { margin-inline: auto 8px; }
+.kb-detach { margin-inline: auto 0; }
 .kb-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .kb-ico rect { fill: currentColor; stroke: none; }
 .kb-chev { display: none; margin-inline-start: auto; }
@@ -1099,3 +1099,24 @@ body.web .out-head { margin: 0 -18px 12px; padding: 0 18px 12px; border-bottom: 
     body.web #btnClear { width: 52px; }
   }
 }
+
+/* « Copier » du texte latin, en icône au-dessus de lui, un peu à l'écart de la corbeille */
+body.web .head-copy { width: 40px; padding: 0; margin-inline-end: 6px; }
+body.web .head-copy .btn-ico { display: block; width: 18px; height: 18px; }
+body.web .head-copy.done .cp-ico .cp-a { opacity: 0; filter: blur(3px); scale: .6; }
+body.web .head-copy.done .cp-ico .cp-b { opacity: 1; filter: blur(0); scale: 1; }
+@media (pointer: coarse), (max-width: 520px) { body.web .head-copy { width: 44px; } }
+@media (max-width: 480px) { @supports (zoom: 1) { body.web .head-copy { width: 52px; } } }
+/* menu ⋮ du résultat : « Copier » reste visible ; « Copier les deux », « Partager » et « Signaler » sont dans le menu */
+body.web .out-panel #btnMore { width: 38px; padding: 0; justify-content: center; align-self: center; min-height: 36px; }
+body.web #btnMore .btn-ico { width: 18px; height: 18px; fill: currentColor; }
+@media (pointer: coarse), (max-width: 480px) { body.web .out-panel #btnMore { width: 44px; min-height: 44px; padding: 0; } }
+@media (max-width: 480px) { @supports (zoom: 1) { body.web .out-panel #btnMore { width: 52px; min-height: 52px; } } }
+.more-menu:not(.sharing) > .more-back, .more-menu.sharing > .lang-item:not(.more-back) { display: none; }
+.more-menu > .more-back { color: var(--n-text3); border-bottom: 1px solid var(--n-line); border-radius: 10px 10px 0 0; margin-bottom: 4px; }
+.more-menu .btn-ico, .more-menu .more-flag { width: 16px; height: 16px; flex: none; text-align: center; line-height: 16px; }
+.more-menu .more-next { margin-inline-start: auto; padding-inline-start: 14px; color: var(--n-text3); font-size: 17px; line-height: 14px; }
+.more-menu .lang-item.done .cp-ico .cp-a { opacity: 0; filter: blur(3px); scale: .6; }
+.more-menu .lang-item.done .cp-ico .cp-b { opacity: 1; filter: blur(0); scale: 1; }
+/* très petit écran : « Inverser le sens » en icône seule, pour que l'en-tête reste sur une ligne */
+@media (max-width: 340px) { body.web .swap-btn { width: 52px; padding: 0; } body.web #lblSwap { display: none; } }

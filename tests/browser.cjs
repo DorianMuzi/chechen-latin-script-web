@@ -89,7 +89,7 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     await ev(s, "document.querySelector('.lang-item[data-lang=\"fr\"]').click()"); await sleep(200);
     await ev(s, "(()=>{const i=document.getElementById('input');i.value='Нохчийн мотт';i.dispatchEvent(new Event('input',{bubbles:true}))})()"); await sleep(400);
     let known = await knownIds();
-    await click(s, '#btnReport');
+    await click(s, '#btnMore'); await click(s, '#btnReport');
     let form = await waitForm(known);
     ck('bouton Signaler : le formulaire s\'ouvre dans un nouvel onglet', !!form, form && form.url);
     if (form) {
@@ -107,11 +107,11 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     if (form) { const dec = decodeURIComponent(form.url.replace(/\+/g, ' ')); ck('sans texte : type « Bug », rien de prérempli', dec.includes('entry.1685349041=Bug') && !dec.includes('entry.1447841949'), dec.slice(100, 300)); await br.send('Target.closeTarget', { targetId: form.targetId }); }
     // texte trop long : plafonné à 300 caractères
     await ev(s, "(()=>{const i=document.getElementById('input');i.value='мотт '.repeat(200);i.dispatchEvent(new Event('input',{bubbles:true}))})()"); await sleep(500);
-    known = await knownIds(); await click(s, '#btnReport'); form = await waitForm(known);
+    known = await knownIds(); await click(s, '#btnMore'); await click(s, '#btnReport'); form = await waitForm(known);
     if (form) { const q = new URL(form.url).searchParams; const src = q.get('entry.1447841949'); ck('texte long plafonné à 300 caractères + « … » (' + (src ? src.length : '?') + ')', src && src.length === 301 && src.endsWith('…')); await br.send('Target.closeTarget', { targetId: form.targetId }); } else ck('texte long : formulaire ouvert', false);
     // tchétchène : formulaire tchétchène, interface Google en anglais
     await ev(s, "document.querySelector('.lang-item[data-lang=\"ce\"]').click()"); await sleep(200);
-    known = await knownIds(); await click(s, '#btnReport'); form = await waitForm(known);
+    known = await knownIds(); await click(s, '#btnMore'); await click(s, '#btnReport'); form = await waitForm(known);
     ck('tchétchène : formulaire tchétchène, interface Google en anglais', !!form && form.url.includes('1FAIpQLSc6kTtn4gUsLOdCy2HJs3bMWyDa0UeFSILPvtY7NZVgKB81Bg') && /[?&]hl=en/.test(form.url), form && form.url.slice(0, 120));
     if (form) await br.send('Target.closeTarget', { targetId: form.targetId });
     await ev(s, "(()=>{const i=document.getElementById('input');i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))})()");

@@ -54,9 +54,9 @@ const unb64u = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base
     const result = await ev(s, "document.getElementById('output').textContent");
     await stubOpen(s);
     const HAS = (await ev(s, "typeof navigator.share === 'function'")) === true; const MZ = HAS ? ',more' : '';   // Chrome sous Windows propose navigator.share : « Plus » apparaît alors
-    const lay = JSON.parse(await ev(s, "JSON.stringify((()=>{const r=id=>document.getElementById(id).getBoundingClientRect();return {order:r('btnReport').left<r('btnShare').left&&r('btnShare').left<r('btnCopy').left,vis:r('btnShare').width>0,label:document.getElementById('lblShare').textContent,exp:document.getElementById('btnShare').getAttribute('aria-expanded')}})())"));
+    const lay = JSON.parse(await ev(s, "JSON.stringify((()=>{const r=id=>document.getElementById(id).getBoundingClientRect();return {order:r('btnCopy').left<r('btnMore').left,vis:r('btnMore').width>0,label:document.getElementById('lblShare').textContent,exp:document.getElementById('btnShare').getAttribute('aria-expanded')}})())"));
     ck('bouton « Share » visible entre Signaler et Copier', lay.order && lay.vis && lay.label === 'Share', JSON.stringify(lay));
-    await click(s, '#btnShare');
+    await click(s, '#btnMore'); await click(s, '#btnShare');
     let m = await menuInfo(s, 'shareMenu');
     ck('clic : menu ouvert avec WhatsApp, Telegram, X, Copier le lien (pas de Facebook pour un texte)', !m.hidden && m.ids.join() === 'whatsapp,telegram,x,copy' + MZ && m.labels[3] === 'Copy link', JSON.stringify(m));
     ck('le menu est entièrement visible, rien n\'est rogné', m.inView && m.lastOnTop === true, JSON.stringify(m));
@@ -66,13 +66,13 @@ const unb64u = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base
     let o = await opened(s);
     ck('Telegram : adresse de partage avec le texte latin et l\'adresse du projet', o.length === 1 && o[0][0].startsWith('https://t.me/share/url?') && q(new URL(o[0][0]).searchParams.get('url')) === PROJECT && new URL(o[0][0]).searchParams.get('text') === result && o[0][1] === '_blank' && /noopener/.test(o[0][2]), JSON.stringify(o));
     ck('le menu se referme après le choix', (await menuInfo(s, 'shareMenu')).hidden === true);
-    await click(s, '#btnShare'); await click(s, '[data-share="whatsapp"]');
+    await click(s, '#btnMore'); await click(s, '#btnShare'); await click(s, '[data-share="whatsapp"]');
     o = await opened(s);
     ck('WhatsApp : texte + adresse du projet sur la ligne suivante', o.length === 2 && o[1][0].startsWith('https://wa.me/?text=') && new URL(o[1][0]).searchParams.get('text') === result + '\n' + PROJECT, JSON.stringify(o[1]));
-    await click(s, '#btnShare'); await click(s, '[data-share="x"]');
+    await click(s, '#btnMore'); await click(s, '#btnShare'); await click(s, '[data-share="x"]');
     o = await opened(s);
     ck('X : texte latin + adresse du projet', o.length === 3 && o[2][0].startsWith('https://x.com/intent/post?') && new URL(o[2][0]).searchParams.get('text') === result && new URL(o[2][0]).searchParams.get('url') === PROJECT, JSON.stringify(o[2]));
-    await click(s, '#btnShare'); await click(s, '[data-share="copy"]'); await sleep(300);
+    await click(s, '#btnMore'); await click(s, '#btnShare'); await click(s, '[data-share="copy"]'); await sleep(300);
     const clip = await ev(s, 'navigator.clipboard.readText()');
     ck('« Copier le lien » : lien du projet avec le texte d\'origine dans la partie « # »', clip.startsWith(PROJECT + '#t=') && unb64u(clip.slice((PROJECT + '#t=').length)) === 'Нохчийн мотт', clip);
     await sleep(900);
@@ -81,33 +81,35 @@ const unb64u = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base
     L('== 2. Longs textes');
     const long1 = ('Нохчийн мотт ').repeat(30).trim();           // ~389 lettres : lien possible, X coupé
     await setText(s, long1);
-    await click(s, '#btnShare'); await click(s, '[data-share="x"]');
+    await click(s, '#btnMore'); await click(s, '#btnShare'); await click(s, '[data-share="x"]');
     o = await opened(s); const xt = new URL(o[o.length - 1][0]).searchParams.get('text');
     ck('X : texte coupé à 220 lettres avec « … »', xt.length <= 220 && xt.endsWith('…'), String(xt.length));
-    await click(s, '#btnShare');
+    await click(s, '#btnMore'); await click(s, '#btnShare');
     m = await menuInfo(s, 'shareMenu'); ck('texte de 389 lettres : le lien avec le texte est proposé', m.ids.includes('copy'), JSON.stringify(m.ids));
     await click(s, '#sub');
     const long2 = ('Нохчийн мотт ').repeat(60).trim();           // ~779 lettres : au-delà de 600
     await setText(s, long2);
-    await click(s, '#btnShare'); m = await menuInfo(s, 'shareMenu');
+    await click(s, '#btnMore'); await click(s, '#btnShare'); m = await menuInfo(s, 'shareMenu');
     ck('texte de plus de 600 lettres : pas de lien avec le texte, les autres services restent', m.ids.join() === 'whatsapp,telegram,x' + MZ, JSON.stringify(m.ids));
     await click(s, '#sub');
 
     L('== 3. Clavier, clic ailleurs, menus exclusifs');
     await setText(s, 'Нохчийн мотт');
-    await ev(s, "document.getElementById('btnShare').focus()"); await key(s, 'ArrowDown', 40);
-    m = await menuInfo(s, 'shareMenu'); ck('flèche bas sur le bouton : ouvre, focus sur WhatsApp', !m.hidden && m.focus === 'whatsapp', JSON.stringify(m));
+    await ev(s, "document.getElementById('btnMore').focus()"); await key(s, 'ArrowDown', 40);
+    ck('flèche bas sur ⋮ : ouvre le menu sur « Copier les deux »', (await ev(s, 'document.activeElement.id')) === 'btnCopyBoth');
+    await key(s, 'ArrowDown', 40); ck('flèche bas : « Partager »', (await ev(s, 'document.activeElement.id')) === 'btnShare');
+    await key(s, 'ArrowRight', 39); m = await menuInfo(s, 'shareMenu'); ck('flèche droite : les réseaux, focus sur WhatsApp', !m.hidden && m.focus === 'whatsapp', JSON.stringify(m));
     await key(s, 'ArrowDown', 40); m = await menuInfo(s, 'shareMenu'); ck('flèche bas : Telegram', m.focus === 'telegram', m.focus);
     await key(s, 'End', 35); m = await menuInfo(s, 'shareMenu'); ck('Fin : dernier choix', m.focus === (HAS ? 'more' : 'copy'), m.focus);
-    await key(s, 'Home', 36); m = await menuInfo(s, 'shareMenu'); ck('Début : premier choix', m.focus === 'whatsapp', m.focus);
-    await key(s, 'Escape', 27); m = await menuInfo(s, 'shareMenu');
-    ck('Échap : ferme et rend le focus au bouton', m.hidden && (await ev(s, 'document.activeElement.id')) === 'btnShare', JSON.stringify(m));
-    await key(s, 'ArrowDown', 40); await key(s, 'Tab', 9); ck('Tab : ferme', (await menuInfo(s, 'shareMenu')).hidden);
-    await click(s, '#btnShare'); await click(s, '#sub'); ck('clic ailleurs : ferme', (await menuInfo(s, 'shareMenu')).hidden);
-    await click(s, '#btnShare'); await click(s, '#langBtn');
+    await key(s, 'Home', 36); m = await menuInfo(s, 'shareMenu'); ck('Début : « retour »', m.focus === 'btnShareBack', m.focus);
+    await key(s, 'Escape', 27); ck('Échap : revient aux trois choix, focus sur « Partager »', (await ev(s, "document.activeElement.id==='btnShare' && !document.getElementById('shareMenu').hidden")) === true);
+    await key(s, 'Escape', 27); await sleep(200); ck('Échap : ferme et rend le focus à ⋮', (await menuInfo(s, 'shareMenu')).hidden && (await ev(s, 'document.activeElement.id')) === 'btnMore');
+    await key(s, 'ArrowDown', 40); await key(s, 'Tab', 9); await sleep(200); ck('Tab : ferme', (await menuInfo(s, 'shareMenu')).hidden);
+    await click(s, '#btnMore'); await click(s, '#btnShare'); await click(s, '#sub'); ck('clic ailleurs : ferme', (await menuInfo(s, 'shareMenu')).hidden);
+    await click(s, '#btnMore'); await click(s, '#btnShare'); await click(s, '#langBtn');
     ck('ouvrir la langue ferme le partage', (await menuInfo(s, 'shareMenu')).hidden && (await ev(s, "!document.getElementById('langMenu').hidden")) === true);
     await click(s, '#sub');
-    await click(s, '#btnShare'); await click(s, '#btnShareProject');
+    await click(s, '#btnMore'); await click(s, '#btnShare'); await click(s, '#btnShareProject');
     ck('ouvrir « Partager le projet » ferme l\'autre menu', (await menuInfo(s, 'shareMenu')).hidden && !(await menuInfo(s, 'shareMenuProject')).hidden);
     await click(s, '#sub');
 
@@ -167,7 +169,7 @@ const unb64u = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base
     await ev(s, "(()=>{const mm=window.matchMedia.bind(window);window.matchMedia=(q)=>q==='(pointer: coarse)'?{matches:true,media:q,addEventListener(){},removeEventListener(){}}:mm(q);window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve()};1})()");
     await setLang(s, 'fr'); await setText(s, 'Нохчийн мотт');
     const res2 = await ev(s, "document.getElementById('output').textContent");
-    await click(s, '#btnShare');
+    await click(s, '#btnMore'); await click(s, '#btnShare');
     got = JSON.parse(await ev(s, "JSON.stringify({shared:window.__shared,menuHidden:document.getElementById('shareMenu').hidden})"));
     ck('téléphone : le menu du système reçoit le texte latin et l\'adresse ; notre menu reste fermé', got.shared.length === 1 && got.shared[0].text === res2 && got.shared[0].url === PROJECT && got.menuHidden === true, JSON.stringify(got));
     await click(s, '#btnShareProject');
@@ -177,7 +179,7 @@ const unb64u = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base
     // ordinateur avec navigator.share présent (Chrome/Edge sous Windows) : nos boutons sont gardés
     ({ t, s } = await open(URL_SITE, 1000, 800));
     await ev(s, "window.__shared=[];navigator.share=(d)=>{window.__shared.push(d);return Promise.resolve()};1");
-    await setText(s, 'Нохчийн мотт'); await click(s, '#btnShare');
+    await setText(s, 'Нохчийн мотт'); await click(s, '#btnMore'); await click(s, '#btnShare');
     got = JSON.parse(await ev(s, "JSON.stringify({shared:window.__shared.length,menuHidden:document.getElementById('shareMenu').hidden})"));
     ck('ordinateur : même si navigator.share existe, c\'est notre menu qui s\'ouvre', got.shared === 0 && got.menuHidden === false, JSON.stringify(got));
     const mi2 = await menuInfo(s, 'shareMenu');
@@ -198,13 +200,13 @@ const unb64u = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base
     for (const l of Object.keys(EXPECT)) {
       await setLang(s, l);
       const g = JSON.parse(await ev(s, "JSON.stringify({a:document.getElementById('lblShare').textContent,b:document.getElementById('btnShareProject').textContent,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,dir:document.documentElement.dir})"));
-      await click(s, '#btnShare'); const mi = await menuInfo(s, 'shareMenu');
+      await click(s, '#btnMore'); await click(s, '#btnShare'); const mi = await menuInfo(s, 'shareMenu');
       const copyLbl = (mi.labels[mi.ids.indexOf('copy')] || '').replace(/^⧉ /, ''); const moreLbl = mi.labels[mi.ids.indexOf('more')] || '';
       await click(s, '#sub');
       await click(s, '#btnShareProject'); const mp = await menuInfo(s, 'shareMenuProject'); await click(s, '#sub');
       ck(l + ' : libellés, pas de défilement horizontal, menus dans la fenêtre', g.a === EXPECT[l][0] && g.b === EXPECT[l][1] && copyLbl === EXPECT[l][2] && moreLbl === MORE[l] && g.sw <= g.cw && mi.inView && mp.inView && (l !== 'ar' || g.dir === 'rtl'), JSON.stringify({ g, copyLbl, mi: mi.r, mp: mp.r }));
-      if (l === 'ar') { await click(s, '#btnShare'); const sh = await br.send('Page.captureScreenshot', { format: 'png' }, s); fs.writeFileSync(path.join(OUT, 'share-ar-375.png'), Buffer.from(sh.data, 'base64')); await click(s, '#sub'); }
-      if (l === 'ru') { await click(s, '#btnShare'); const sh = await br.send('Page.captureScreenshot', { format: 'png' }, s); fs.writeFileSync(path.join(OUT, 'share-ru-375.png'), Buffer.from(sh.data, 'base64')); await click(s, '#sub'); }
+      if (l === 'ar') { await click(s, '#btnMore'); await click(s, '#btnShare'); const sh = await br.send('Page.captureScreenshot', { format: 'png' }, s); fs.writeFileSync(path.join(OUT, 'share-ar-375.png'), Buffer.from(sh.data, 'base64')); await click(s, '#sub'); }
+      if (l === 'ru') { await click(s, '#btnMore'); await click(s, '#btnShare'); const sh = await br.send('Page.captureScreenshot', { format: 'png' }, s); fs.writeFileSync(path.join(OUT, 'share-ru-375.png'), Buffer.from(sh.data, 'base64')); await click(s, '#sub'); }
     }
     await br.send('Target.closeTarget', { targetId: t.targetId });
     L('== 8. Erreurs');
