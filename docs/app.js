@@ -1018,6 +1018,14 @@
     // Bouton MAJ : une flèche dessinée (plus nette et plus grande que le caractère « ⇧ », qui est petit et fin selon la police)
     el.alphaShift.innerHTML = '<svg class="shift-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 3.8 12.3h4.9v7.7h6.6v-7.7h4.9z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
     el.alphaShift.addEventListener('click', function () { hideSoftKeyboard(); setAlphaShift(!state.shift); });
+    // MAJ large comme deux touches et aussi haute qu'elles : la taille des touches dépend de l'écran (et de la fenêtre
+    // flottante), on la reprend donc des deux premières touches à chaque changement de la palette
+    if (window.ResizeObserver) new ResizeObserver(function () {
+      var keys = el.alphaKeys.querySelectorAll('.alpha-key');
+      if (keys.length < 2 || !keys[0].offsetWidth) return;   // palette repliée
+      el.alphaShift.style.width = (keys[1].offsetLeft - keys[0].offsetLeft + keys[1].offsetWidth) + 'px';
+      el.alphaShift.style.minHeight = keys[0].offsetHeight + 'px';
+    }).observe(el.alphaKeys);
     el.alphaCopy.addEventListener('click', function () { hideSoftKeyboard(); copyText(el.input.value, el.alphaCopy); });
     el.btnClear.addEventListener('click', function () {
       el.input.value = '';

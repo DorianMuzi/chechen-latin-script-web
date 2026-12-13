@@ -80,7 +80,7 @@ write(path.join(DOCS, 'styles.css'),
 // ---- page : le sélecteur de langue et le bloc « Lettres latines » sont repris de la popup
 // (le bouton de thème de l'extension, dans la bannière juste après la langue, n'est PAS repris : le site a son propre sélecteur de thème)
 const langWrap = take(/(<div class="lang-wrap">[\s\S]*?)\n    <div class="theme-wrap">/, popupHtm, 'sélecteur de langue')[1].replace(/\s+$/, '');
-const alpha = take(/(    <!-- Alphabet latin[\s\S]*?<\/div>\n)  <\/div>\n\n  <!-- Auto toggle/, popupHtm, 'palette')[1].replace(/\s+$/, '');
+const alpha = take(/(    <!-- Alphabet latin[\s\S]*?<\/div>\n)  <\/div>\n\n  <!-- (?:Interrupteurs|Auto toggle)/, popupHtm, 'palette')[1].replace(/\s+$/, '');
 let html = read(path.join(TOOLS, 'index.template.html'));
 html = html.replace('<!--LANGWRAP-->', () => langWrap).replace('<!--ALPHA-->', () => alpha);
 write(path.join(DOCS, 'index.html'), html);
