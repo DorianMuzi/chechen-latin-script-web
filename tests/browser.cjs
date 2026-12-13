@@ -121,7 +121,7 @@ const ck = (name, cond, extra) => { if (cond) { ok++; L('  OK   ' + name); } els
     ck('cyrillique → latin : palette repliée, bouton « Lettres latines » présent', (await ev(s, "document.getElementById('alphaBody').hidden && document.getElementById('alphaToggle').offsetParent!==null")) === true);
     await click(s, '#alphaToggle'); await sleep(300);
     ck('un clic passe en latin → cyrillique et ouvre la palette', (await ev(s, "!document.getElementById('alphaBody').hidden && document.getElementById('input').dir==='ltr'")) === true);
-    ck('42 touches', (await ev(s, "document.querySelectorAll('.alpha-key').length")) === 42);
+    ck('42 lettres, plus Espace et ⌫', (await ev(s, "document.querySelectorAll('.alpha-key:not(.alpha-act)').length + ',' + document.querySelectorAll('.alpha-act').length")) === '42,2');
     await click(s, '.alpha-key[data-idx="0"]'); await click(s, '#alphaShift'); await click(s, '.alpha-key[data-idx="16"]'); await click(s, '.alpha-key[data-idx="14"]');
     ck('clics : ä, puis A (majuscule à usage unique), puis ŋ', (await val(s, 'input')) === 'äAŋ', JSON.stringify(await val(s, 'input')));
     ck('infobulle de ŋ = texte de la langue de la page', (await ev(s, "(()=>{const l=document.documentElement.lang;return document.querySelectorAll('.alpha-key')[14].title===window.CLS_I18N.T[l].alphaEng})()")) === true);

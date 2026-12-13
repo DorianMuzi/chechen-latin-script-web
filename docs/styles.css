@@ -544,6 +544,10 @@
     .alpha-key:hover { border-color: var(--accent-border); background: var(--accent-tint); color: var(--link); }
     .alpha-key:active { transform: scale(.94); }
     .alpha-sep { grid-column: 1 / -1; height: 1px; background: var(--n-line); margin: 2px 0; }
+    .alpha-act .key-ico { width: 20px; height: 20px; display: block; margin: 0 auto; }
+    /* ⌫ : l’étiquette se range à droite de la touche (presque centrée quand la touche est petite) */
+    .alpha-act[data-act="back"] { display: flex; align-items: center; justify-content: flex-end; padding: 0 min(11px, 11%) 0 0; }
+    .alpha-act[data-act="back"] .key-ico { width: min(32px, 82%); height: auto; margin: 0; }
 
     /* ---- Panneau : barre déplaçable entre le texte cyrillique et le résultat latin ---- */
     html.panel .out-divider { cursor: row-resize; touch-action: none; user-select: none; position: relative; padding: 8px 0; margin: -8px 0 4px; }

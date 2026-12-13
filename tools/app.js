@@ -402,7 +402,13 @@
   function alphaChar(item) { return (state.shift || state.lock) ? item.ch.toUpperCase() : item.ch; }
 
   function refreshAlphabet() {
-    var buttons = el.alphaKeys.querySelectorAll('.alpha-key');
+    var names = { space: 'alphaSpace', back: 'alphaBack' };
+    Array.prototype.forEach.call(el.alphaKeys.querySelectorAll('.alpha-act'), function (b) {
+      var name = (T[state.lang] || T[DEFAULT_LANGUAGE])[names[b.dataset.act]];
+      b.title = name;
+      b.setAttribute('aria-label', name);
+    });
+    var buttons = el.alphaKeys.querySelectorAll('.alpha-key:not(.alpha-act)');
     Array.prototype.forEach.call(buttons, function (b) {
       var item = ALPHABET[Number(b.dataset.idx)];
       var c = alphaChar(item);
@@ -432,7 +438,66 @@
       b.tabIndex = idx === 0 ? 0 : -1;
       el.alphaKeys.appendChild(b);
     });
+    addActionKeys();
     refreshAlphabet();
+  }
+
+  // Espace et ⌫ : après « z », dans la place libre de la dernière rangée
+  function addActionKeys() {
+    [['space', 'M5 10v4h14v-4', '0 0 24 24'], ['back', 'M12.4 2.5H27a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H12.4a3 3 0 0 1-2.1-.9L3.6 12.4a2 2 0 0 1 0-2.8l6.7-6.2a3 3 0 0 1 2.1-.9Z M17 7.5l7 7 M24 7.5l-7 7', '0 0 32 22']].forEach(function (a) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'alpha-key alpha-act';
+      b.dataset.act = a[0];
+      b.tabIndex = -1;
+      var ns = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(ns, 'svg');
+      var path = document.createElementNS(ns, 'path');
+      [['class', 'key-ico'], ['viewBox', a[2]], ['aria-hidden', 'true']].forEach(function (x) { svg.setAttribute(x[0], x[1]); });
+      [['d', a[1]], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '2.2'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']].forEach(function (x) { path.setAttribute(x[0], x[1]); });
+      svg.appendChild(path);
+      b.appendChild(svg);
+      el.alphaKeys.appendChild(b);
+    });
+    if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(fitActionKeys); }).observe(el.alphaKeys);
+  }
+
+  // Le nombre de colonnes dépend de la largeur. Sur ordinateur, s'il reste au moins deux cases après « ə », les deux touches
+  // s'y logent ; sinon, et sur écran tactile, elles vont après « z » (ou sur une rangée entière s'il y reste moins de deux cases)
+  function fitActionKeys() {
+    if (!el.alphaKeys.offsetWidth) return;   // palette repliée
+    var cols = getComputedStyle(el.alphaKeys).gridTemplateColumns.split(' ').length;
+    var special = ALPHABET.filter(function (item) { return item.sp; }).length;
+    var free = cols - (special % cols || cols);
+    var top = free >= 2 && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (!top) {
+      free = cols - ((ALPHABET.length - special) % cols || cols);
+      if (free < 2) free = cols;
+    }
+    var keys = el.alphaKeys.querySelectorAll('.alpha-act');
+    var next = top ? el.alphaKeys.querySelector('.alpha-sep') : null;
+    // déplacées seulement si nécessaire : réinsérer une touche lui ferait perdre le focus
+    if (keys[1].nextElementSibling !== next) {
+      el.alphaKeys.insertBefore(keys[0], next);
+      el.alphaKeys.insertBefore(keys[1], next);
+    }
+    var back = free >= 5 ? 2 : 1;
+    keys[0].style.gridColumn = 'span ' + (free - back);
+    keys[1].style.gridColumn = 'span ' + back;
+  }
+
+  // ⌫ : efface la sélection, sinon la lettre entière avant le curseur (« ç̇ » est fait de deux signes)
+  function deleteAlphaChar() {
+    var ta = el.input;
+    var end = ta.selectionEnd === null ? ta.value.length : ta.selectionEnd;
+    var start = ta.selectionStart === null ? end : ta.selectionStart;
+    if (start === end) {
+      var last = ta.value.slice(0, end).match(/(\P{M}\p{M}*|\p{M}+)$/u);
+      if (!last) return;
+      start = end - last[0].length;
+    }
+    ta.setRangeText('', start, end, 'end');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   // MAJ : la prochaine lettre seulement ; VERR : toutes les lettres, jusqu'à ce qu'on l'éteigne
@@ -466,6 +531,9 @@
     var b = e.target.closest('.alpha-key');
     if (!b) return;
     hideSoftKeyboard();
+    // espace et ⌫ ne consomment pas la majuscule en attente
+    if (b.dataset.act === 'space') { insertAlphaChar(' '); return; }
+    if (b.dataset.act === 'back') { deleteAlphaChar(); return; }
     insertAlphaChar(alphaChar(ALPHABET[Number(b.dataset.idx)]));
     if (state.shift) setAlphaCase(false, false); // MAJ ne vaut que pour une lettre
   }
