@@ -54,9 +54,57 @@
   // minuscules de la lettre latine (en gardant les lettres composées d'un seul caractère)
   function lower(s) { return s.toLowerCase(); }
 
-  // Reprend la casse du mot saisi : tout en majuscules, première lettre majuscule, ou minuscules
+  // Casse mélangée (une majuscule après la première lettre, sans que tout soit en majuscules) : chaque lettre garde la sienne.
+  // Une lettre latine qui donne deux lettres (q̇ → къ) s'écrit « КЪ » au milieu de majuscules, « Къ » sinon.
+  function casedByRules(src) {
+    var low = '', up = [];
+    for (var k = 0; k < src.length; k++) {
+      var l = lower(src.charAt(k));
+      for (var q = 0; q < l.length; q++) up.push(isUpper(src.charAt(k)));
+      low += l;
+    }
+    var spans = [], out = wordByRules(low, null, null, null, spans), res = '';
+    function letterAt(p, step) {   // majuscule ? de la lettre la plus proche à partir de p ; null s'il n'y en a pas
+      for (; p >= 0 && p < low.length; p += step) if (/\p{L}/u.test(low.charAt(p))) return up[p];
+      return null;
+    }
+    for (var s = 0; s + 1 < spans.length; s++) {
+      var from = spans[s][0], to = spans[s + 1][0], chunk = out.slice(spans[s][1], spans[s + 1][1]), caps = [];
+      for (var p = from; p < to; p++) if (/\p{L}/u.test(low.charAt(p))) caps.push(up[p]);
+      var next = letterAt(to, 1), allCaps = next === null ? letterAt(from - 1, -1) === true : next;
+      for (var j = 0; j < chunk.length; j++) {
+        var big;
+        if (chunk.length === 1) big = caps.indexOf(true) >= 0;                      // « yA » → « Я »
+        else if (j < caps.length) big = caps[j];                                    // « Ya » → « Йа »
+        else big = caps[caps.length - 1] && allCaps;                                // deuxième moitié d'une lettre double
+        res += big ? chunk.charAt(j).toUpperCase() : chunk.charAt(j);
+      }
+    }
+    return res;
+  }
+
+  // reporte les majuscules de « ref » sur « out » (mot du dictionnaire ou autre variante, qui peut différer des règles)
+  function copyCase(ref, out) {
+    var a = ref.toLowerCase(), b = out.toLowerCase(), n = a.length, m = b.length, d = [], i, j;
+    for (i = 0; i <= n; i++) { d.push([i]); for (j = 1; j <= m; j++) d[i].push(i ? 0 : j); }
+    for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1), d[i - 1][j] + 1, d[i][j - 1] + 1);
+    var big = [];
+    for (i = n, j = m; j > 0;) {
+      var same = i > 0 && a.charAt(i - 1) === b.charAt(j - 1);
+      var swap = i > 0 && d[i][j] === d[i - 1][j - 1] + (same ? 0 : 1);
+      // à coût égal, on retire la lettre en trop (le « ь » de « Оь » face à « Ё ») pour garder la majuscule sur la première
+      if (swap && (same || d[i][j] !== d[i - 1][j] + 1)) { big[--j] = ref.charAt(i - 1) !== PALOCHKA && isUpper(ref.charAt(i - 1)); i--; }
+      else if (i > 0 && d[i][j] === d[i - 1][j] + 1) i--;
+      else { j--; big[j] = i > 0 && ref.charAt(i - 1) !== PALOCHKA && isUpper(ref.charAt(i - 1)); }
+    }
+    return out.split('').map(function (c, k) { return big[k] ? c.toUpperCase() : c; }).join('');
+  }
+
+  // Reprend la casse du mot saisi : tout en majuscules, première lettre majuscule, minuscules, ou mélange lettre par lettre
   function applyCase(src, out) {
     var letters = src.replace(/[^\p{L}]/gu, '');
+    var rest = letters.slice(1);
+    if (rest !== rest.toLowerCase() && letters !== letters.toUpperCase()) return copyCase(casedByRules(src), out);
     if (letters.length > 1 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) return out.toUpperCase().replace(/Ӏ/g, PALOCHKA);
     var first = src.charAt(0);
     if (first !== first.toLowerCase()) {
@@ -69,7 +117,8 @@
   // Conversion « règles » d'un mot (minuscules, NFC)
   // ov : choix imposés { numéro de lettre ambiguë → texte } ; meta : liste remplie avec les lettres ambiguës rencontrées
   // { def : choix par défaut, alt : autre choix, doubt : le choix par défaut est incertain (mot sans doute emprunté au russe) }
-  function wordByRules(w, opt, ov, meta) {
+  // spans : liste remplie avec [position dans le mot latin, position dans le résultat] au début de chaque morceau
+  function wordByRules(w, opt, ov, meta, spans) {
     var o = opt || OPTIONS;
     var out = '';
     var amb = -1;
@@ -80,6 +129,7 @@
     }
     var n = w.length;
     for (var i = 0; i < n; i++) {
+      if (spans) spans.push([i, out.length]);
       var c = w.charAt(i), nx = w.charAt(i + 1), nx2 = w.charAt(i + 2);
       var start = (i === 0);
       // lettres + point au-dessus (U+0307) : q̇ k̇ ç̇ (et par prudence les autres, si elles n'ont pas été recomposées)
@@ -154,6 +204,7 @@
         default: out += c; break;
       }
     }
+    if (spans) spans.push([n, out.length]);
     return out;
   }
 
