@@ -37,6 +37,9 @@ copy(path.join(EXT, 'transliterate.js'), path.join(DOCS, 'engine', 'transliterat
 // partage : logique commune (adresses des services, lien avec le texte) reprise de l'extension
 copy(path.join(EXT, 'share.js'), path.join(DOCS, 'share.js'));
 copy(path.join(TOOLS, 'shim.js'), path.join(DOCS, 'engine', 'shim.js'));
+// gros textes : conversion en arrière-plan, commune avec l'extension (le worker est à côté du moteur, qu'il charge)
+copy(path.join(EXT, 'bigtext.js'), path.join(DOCS, 'bigtext.js'));
+copy(path.join(EXT, 'translate-worker.js'), path.join(DOCS, 'engine', 'translate-worker.js'));
 // écrire en latin -> cyrillique : convertisseur inverse, commun avec l'extension (2.8) : copié depuis son dossier
 copy(path.join(EXT, 'reverse.js'), path.join(DOCS, 'reverse.js'));
 const FILES = ['replacements.txt', 'special_words.txt', 'special_e_words.txt', 'special_n_words.txt'];

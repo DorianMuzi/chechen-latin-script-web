@@ -291,7 +291,8 @@
   function showOut(show) {
     // Touches ouvertes : le cadre reste affiché même vide, sinon elles descendent sous le doigt à la première lettre
     var on = show || (state.dir === 'lc' && !el.alphaBody.hidden && !kbFloating());   // en fenêtre, les touches ne bougent pas
-    [el.btnReport, el.btnShare, el.btnCopy, el.btnCopyBoth, el.btnMore].forEach(function (b) { if (b) b.disabled = !show; });
+    var off = !show || el.output.getAttribute('aria-busy') === 'true'; // gros texte en cours de conversion
+    [el.btnReport, el.btnShare, el.btnCopy, el.btnCopyBoth, el.btnMore].forEach(function (b) { if (b) b.disabled = off; });
     // le menu de partage déborde du bloc : tant que le résultat est affiché, rien n'est rogné (replié : masqué comme avant)
     el.outBlock.style.overflow = on ? 'visible' : 'hidden';
     if (!show) closeShareMenu(false);
@@ -310,8 +311,19 @@
     ta.style.overflowY = full > max ? 'auto' : 'hidden';
   }
 
+  // Gros textes : la conversion part en arrière-plan (bigtext.js). Pendant ce temps le résultat est estompé, et ce qui lirait
+  // un résultat incomplet (copier, partager, signaler, inverser) attend.
+  var bigText = window.CLS_BIG.create('engine/translate-worker.js', function (busy) {
+    el.output.style.opacity = busy ? '.45' : '';
+    el.output.setAttribute('aria-busy', busy ? 'true' : 'false');
+    if (busy && !el.output.textContent.trim()) el.output.textContent = '…';
+    [el.btnReport, el.btnShare, el.btnCopy, el.btnCopyBoth, el.btnMore, el.btnSwap].forEach(function (b) { if (b) b.disabled = busy; });
+    if (busy) closeShareMenu(false);
+  });
+
   function run() {
     var value = el.input.value;
+    bigText.cancel();
     el.btnClear.hidden = !value;
     el.alphaCopy.hidden = !value || state.dir !== 'lc';
     if (!value.trim()) {
@@ -326,7 +338,10 @@
       if (el.input.value !== value) return; // le texte a changé entre-temps
       if (!ok) { el.output.textContent = ENGINE_ERROR; return; }
       if (state.dir === 'lc') { if (window.CLS_REV) renderReverse(-1); return; }
-      el.output.textContent = window.translate(value) || ' ';
+      bigText.convert(value).then(function (result) {
+        if (result === null || el.input.value !== value || state.dir === 'lc') return;
+        window.CLS_BIG.render(el.output, result || ' ');
+      });
     });
   }
 
@@ -1045,6 +1060,7 @@
   // (la conversion n'est pas toujours réversible).
   var swapMemo = null;
   function swapDirection() {
+    if (el.output.getAttribute('aria-busy') === 'true') return false;
     var from = el.input.value, to = el.output.textContent;
     var back = !!swapMemo && swapMemo.input === from && swapMemo.dir === state.dir;
     if (!back && from.trim() && !to.trim()) return;   // résultat pas encore calculé : ne rien perdre

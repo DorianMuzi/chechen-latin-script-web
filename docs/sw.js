@@ -1,13 +1,15 @@
 /* Généré par tools/build.cjs. Met le site en cache pour qu'il fonctionne hors ligne. */
-const CACHE = "cls-web-6576484c25";
+const CACHE = "cls-web-b10b1297ce";
 const FILES = [
   "./",
   "LICENSE",
   "NOTICE",
   "THIRD_PARTY_NOTICES.txt",
   "app.js",
+  "bigtext.js",
   "data.js",
   "engine/shim.js",
+  "engine/translate-worker.js",
   "engine/transliterate.js",
   "fonts.css",
   "fonts/cinzel-700-latin-ext.woff2",
